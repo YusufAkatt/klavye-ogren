@@ -101,3 +101,24 @@ function oyunlar() {
   sayfa("oyunlar", '<section class="panel glass"><h1>Oyunlar</h1><p class="muted">Yazmayı eğlenceyle pekiştir. Zorluğu seç, bir oyun başlat.</p>' + zb + "</section>" +
     '<div class="list">' + OYUNLAR.map(o => '<div class="row glass" onclick="oyunBaslat(\'' + o.id + '\')"><div class="t"><b>' + o.ad + "</b><small>" + o.aciklama + " Rekorun: " + rekor(o.id, oyunSecim.zorluk) + '</small></div><div class="st">Oyna →</div></div>').join("") + "</div>");
 }
+
+/* ---------- Ortak yardımcılar (yeni oyunlar için) ---------- */
+function oyunHavuz(min, max) { return (IC.kelimeler || []).map(w => trLower(w)).filter(w => /^\p{L}+$/u.test(w) && w.length >= min && w.length <= max); }
+function oyunKur(alan, id, zor, statlar, h) {
+  alan.innerHTML = '<div class="statbar">' + statlar.map(([k, t, v]) => '<div class="stat"><b data-s="' + k + '">' + v + "</b><span>" + t + "</span></div>").join("") + '<div class="stat"><b>' + rekor(id, zor) + '</b><span>Rekor</span></div></div>' +
+    '<div class="oSaha" style="position:relative;height:' + h + 'px;overflow:hidden;border-radius:16px;background:rgba(0,0,0,.22)"></div><div class="muted" style="text-align:center;margin-top:8px">Esc: çık • Tab: yeniden başla</div>';
+  const saha = alan.querySelector(".oSaha"); let fn = null;
+  const tus = e => {
+    if (e.key === "Escape") { oyunlar(); return; }
+    if (e.key === "Tab") { e.preventDefault(); oyunBaslat(id); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.key.length !== 1 && e.key !== "Backspace" && e.key !== "Enter")) return;
+    e.preventDefault(); if (fn) fn(e);
+  };
+  window.addEventListener("keydown", tus);
+  return { saha, set: (k, v) => { const e = alan.querySelector('[data-s="' + k + '"]'); if (e) e.textContent = v; }, tus: f => { fn = f; }, son: () => window.removeEventListener("keydown", tus) };
+}
+function oyunBitis(saha, id, zor, skor, satir) {
+  const yeni = skorKaydet(id, zor, skor);
+  saha.innerHTML = '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center"><h2>Oyun bitti</h2><div class="big" style="font-size:2.4rem">' + skor + '</div><div class="muted">' + satir + (yeni ? " • yeni rekor ✓" : "") + '</div><div class="btns"><button class="primary" onclick="oyunBaslat(\'' + id + '\')">Tekrar oyna</button><button onclick="oyunlar()">Oyunlar</button></div></div>';
+}
+const oyunKarb = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
