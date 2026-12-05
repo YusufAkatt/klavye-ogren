@@ -170,7 +170,7 @@ function yazBaslat(o) {
   render();
   window.addEventListener("keydown", tusBas);
 }
-function yazDurdur() { if (S && S.tm) clearInterval(S.tm); S = null; window.removeEventListener("keydown", tusBas); if (ZS) { clearInterval(ZS.tm); ZS = null; } window.removeEventListener("keydown", zTus); }
+function yazDurdur() { if (typeof oyunDurdur === "function") oyunDurdur(); if (S && S.tm) clearInterval(S.tm); S = null; window.removeEventListener("keydown", tusBas); if (ZS) { clearInterval(ZS.tm); ZS = null; } window.removeEventListener("keydown", zTus); }
 function yazCik() { const c = S && S.cik; yazDurdur(); (c || home)(); }
 const sureStr = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 function render() {
@@ -264,7 +264,7 @@ function grafik(nok, o) {
 function sonucKutu(s, net) { return (s.seri && s.seri.length > 2 ? '<div style="margin:6px 0 0"><div class="muted" style="font-size:.8rem;text-align:left">Hızın boyunca (k/dk)</div>' + grafik(s.seri, { h: 90, etiket: "saniye" }) + "</div>" : "") +  '<div class="res"><div><b>' + s.wpm + "</b>" + (net ? "net k/dk" : "k/dk") + "</div><div><b>" + s.acc + "%</b>doğruluk</div><div><b>" + s.sn + " sn</b>süre</div></div>"; }
 
 /* ---------- Gezinme ---------- */
-const SAYFALAR = [["home", "Ana sayfa"], ["dersler", "Dersler"], ["test", "Hız testi"], ["pratik", "Pratik"], ["zabit", "Zabıt provası"], ["analiz", "Analiz"], ["profil", "Profil"], ["ayarlar", "Ayarlar"]];
+const SAYFALAR = [["home", "Ana sayfa"], ["dersler", "Dersler"], ["test", "Hız testi"], ["pratik", "Pratik"], ["oyunlar", "Oyunlar"], ["zabit", "Zabıt provası"], ["analiz", "Analiz"], ["profil", "Profil"], ["ayarlar", "Ayarlar"]];
 let aktif = "home";
 function gezin(ad) { aktif = ad; modalKapat(); yazDurdur(); window[ad](); }
 function nav() {
@@ -693,7 +693,7 @@ function profil() {
 
 /* ---------- Klavye kısayolları ---------- */
 document.addEventListener("keydown", e => {
-  if (S || ZS || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (S || ZS || OYUN || e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = (e.target && e.target.tagName) || "";
   const modalAcik = !$("#modal").classList.contains("hidden");
   if (modalAcik) {
