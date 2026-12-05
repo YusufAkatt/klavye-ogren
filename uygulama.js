@@ -68,7 +68,8 @@ const idxOf = id => ALL.findIndex(l => l.id === id);
 
 /* ---------- Kayıt ---------- */
 const KEY = "onparmak_v2";
-const VARSAYILAN_AYAR = { klavye: true, ses: false, esik: 90, boyut: "orta", hataDur: true, driveClientId: "", zabitSure: (IC.zabit && IC.zabit.sureDakika) || 5 };
+const DRIVE_ISTEMCI = "659207333389-avq9ls9tg5kuik154r38pnco78t5m486.apps.googleusercontent.com"; /* herkese açık kimlik, gizli değil */
+const VARSAYILAN_AYAR = { klavye: true, ses: false, esik: 90, boyut: "orta", hataDur: true, driveClientId: DRIVE_ISTEMCI, zabitSure: (IC.zabit && IC.zabit.sureDakika) || 5 };
 function bos() { return { done: {}, days: [], gecmis: [], tus: {}, seviye: null, atladi: false, updated: 0, ayar: Object.assign({}, VARSAYILAN_AYAR) }; }
 function yukle() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.done) { const b = bos(); const r = Object.assign(b, s); r.ayar = Object.assign({}, VARSAYILAN_AYAR, s.ayar); return r; } } catch (e) {}
@@ -477,7 +478,7 @@ function ayarlar() {
     '<label><span>Yazı boyutu</span><select onchange="ayarYaz(\'boyut\',this.value)">' + ["küçük", "orta", "büyük"].map(v => "<option " + (A.boyut === v ? "selected" : "") + ">" + v + "</option>").join("") + "</select></label>" +
     '</div></section><section class="panel glass"><h2>Hesap ve yedek</h2>' +
     '<p class="muted">İlerlemen her zaman bu tarayıcıda saklanır. İstersen Google hesabınla Drive\'a otomatik yedekleyebilirsin: farklı bilgisayardan girince kaldığın yerden devam edersin. Drive\'da sadece bu site için ayrılmış gizli bir alan kullanılır, diğer dosyalarına erişmez.</p>' +
-    '<div class="form"><label><span>Google istemci kodu<small>Bir kerelik kurulum, rehberde anlatılacak</small></span><input type="text" id="cid" value="' + (A.driveClientId || "").replace(/"/g, "") + '" onchange="ayarYaz(\'driveClientId\',this.value.trim())" size="26"></label></div>' +
+    '<div class="form"><label><span>Google istemci kodu<small>Hazır, değiştirmene gerek yok</small></span><input type="text" id="cid" value="' + (A.driveClientId || DRIVE_ISTEMCI).replace(/"/g, "") + '" onchange="ayarYaz(\'driveClientId\',this.value.trim())" size="26"></label></div>' +
     '<p id="driveDurum" class="muted">' + Drive.durum + '</p><div class="btns"><button class="primary" onclick="Drive.baglan()">Google Drive\'a bağlan</button><button onclick="Drive.yukle(true)">Şimdi kaydet</button></div>' +
     '<h2 style="margin-top:22px">Dosya yedeği</h2><p class="muted">Drive bağlamadan da ilerlemeni bir dosya olarak indirip başka yerde yükleyebilirsin.</p>' +
     '<div class="btns"><button onclick="disaAktar()">İlerlemeyi indir</button><button onclick="$(\'#dosya\').click()">Dosyadan yükle</button><input type="file" id="dosya" accept=".json" class="hidden" onchange="iceAktar(this.files[0])"></div></section>' +
@@ -513,7 +514,7 @@ const Drive = {
     s.onerror = () => this.yaz("Google bağlantı kodu yüklenemedi. İnternet bağlantını kontrol et."); document.head.appendChild(s);
   },
   baglan() {
-    const id = (save.ayar.driveClientId || "").trim();
+    const id = (save.ayar.driveClientId || DRIVE_ISTEMCI).trim();
     if (!id) return this.yaz("Önce Google istemci kodunu yukarıya yaz. (Rehber: Drive kurulumu)");
     if (location.protocol === "file:") return this.yaz("Google girişi için sitenin internette yayınlanmış olması gerekir; bilgisayardaki dosyadan açıldığında çalışmaz.");
     this.yaz("Bağlanılıyor…");
