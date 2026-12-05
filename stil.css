@@ -105,3 +105,6 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:18px}
 .key.wrong{background:rgba(255,154,168,.7);color:#fff;box-shadow:0 0 14px 2px rgba(255,154,168,.55)}
 .modal .box{max-height:92vh;overflow:auto}
 .statbar .stat span{display:block}
+nav.top{gap:2px}
+nav button.tab{padding:8px 9px!important;font-size:.92rem}
+.logo{font-size:.95rem;white-space:nowrap}
