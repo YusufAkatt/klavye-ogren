@@ -75,7 +75,7 @@ const idxOf = id => ALL.findIndex(l => l.id === id);
 /* ---------- Kayıt ---------- */
 const KEY = "onparmak_v2";
 const DRIVE_ISTEMCI = "659207333389-avq9ls9tg5kuik154r38pnco78t5m486.apps.googleusercontent.com"; /* herkese açık kimlik, gizli değil */
-const VARSAYILAN_AYAR = { klavye: true, sesTur: "kapali", esik: 90, boyut: "orta", hataDur: true, driveClientId: DRIVE_ISTEMCI, zabitSure: (IC.zabit && IC.zabit.sureDakika) || 5 };
+const VARSAYILAN_AYAR = { klavye: true, sesTur: "kapali", esik: 95, boyut: "orta", hataDur: true, driveClientId: DRIVE_ISTEMCI, zabitSure: (IC.zabit && IC.zabit.sureDakika) || 5 };
 function bos() { return { done: {}, days: [], gecmis: [], tus: {}, tusGun: {}, karisik: {}, zabitHata: {}, ozelMetin: "", toplamSn: 0, toplamVurus: 0, enIyiWpm: 0, seviye: null, atladi: false, updated: 0, ayar: Object.assign({}, VARSAYILAN_AYAR) }; }
 function yukle() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.done) { const b = bos(); const r = Object.assign(b, s); r.ayar = Object.assign({}, VARSAYILAN_AYAR, s.ayar); if (s.ayar && s.ayar.ses === true && !s.ayar.sesTur) r.ayar.sesTur = "hata"; return r; } } catch (e) {}
@@ -159,7 +159,7 @@ function yazBaslat(o) {
   yazDurdur();
   S = Object.assign({ pos: 0, durum: [], dogru: 0, yanlis: 0, bas: null, tm: null, err: false, tusIst: {}, seri: [], sonOrnek: 0, yanlisTus: null, karisik: {} }, o);
   const kb = o.klavye;
-  app.innerHTML = '<section class="panel glass">' +
+  app.innerHTML = '<section class="panel glass">' + (o.etiket ? '<div class="muted" style="text-align:center;margin-bottom:6px">' + o.etiket + "</div>" : "") +
     '<div class="statbar"><div class="stat"><b id="sWpm">0</b><span>' + (o.mod === "sinav" ? "Net hız (k/dk)" : "Kelime / dakika") + '</span></div>' +
     '<div class="stat"><b id="sAcc">100%</b><span>Doğruluk</span></div>' +
     '<div class="stat"><b id="sTime">' + (o.sure ? sureStr(o.sure) : "0:00") + '</b><span>' + (o.sure ? "Kalan süre" : "Süre") + '</span></div>' +
@@ -233,7 +233,7 @@ function bitir() {
   const tot = S.dogru + S.yanlis, acc = tot ? Math.round(S.dogru / tot * 100) : 100;
   const { sn, wpm } = hizHesap();
   save.toplamVurus = (save.toplamVurus || 0) + tot;
-  const sonuc = { hataBitti: !!S.hataBitti, acc, wpm, sn: Math.round(sn), dogru: S.dogru, yanlis: S.yanlis, seri: S.seri.concat([{ x: Math.round(sn), y: wpm }]) };
+  const sonuc = { hatali: Object.keys(S.tusIst).filter(k => S.tusIst[k].w > 0 && k !== " ").sort((a, b) => S.tusIst[b].w - S.tusIst[a].w).slice(0, 3), hataBitti: !!S.hataBitti, acc, wpm, sn: Math.round(sn), dogru: S.dogru, yanlis: S.yanlis, seri: S.seri.concat([{ x: Math.round(sn), y: wpm }]) };
   /* tuş istatistiği */
   const gun = dayStr(new Date()); save.tusGun = save.tusGun || {}; const tg = save.tusGun[gun] || (save.tusGun[gun] = {}); save.karisik = save.karisik || {};
   Object.keys(S.tusIst).forEach(k => { const t = save.tus[k] || (save.tus[k] = { n: 0, w: 0 }); t.n += S.tusIst[k].n; t.w += S.tusIst[k].w; const d = tg[k] || (tg[k] = { n: 0, w: 0 }); d.n += S.tusIst[k].n; d.w += S.tusIst[k].w; });
@@ -306,6 +306,7 @@ function atla() { save.atladi = true; store(); gezin("dersler"); }
 /* ---------- Dersler ---------- */
 function dersler() {
   let h = seviyeKapi() ? '<section class="panel glass"><h2>Önce seviye tespiti</h2><p class="muted">Kısa bir testle hangi dersten başlaman gerektiğini bulalım. İstersen atlayıp 1. dersten de başlayabilirsin.</p><div class="btns" style="justify-content:flex-start"><button class="primary" onclick="seviyeBaslat()">Seviye tespitini başlat</button><button onclick="atla()">Baştan başla</button></div></section>' : "";
+  h = '<section class="panel glass"><h2>Verimli öğrenmenin 4 kuralı</h2><p class="muted" style="line-height:1.6">1) Önce doğruluk, hız sonra gelir. 2) Klavyeye değil ekrana bak. 3) Günde 15-20 dakika, bir ya da iki seans: uzun tek seanstan çok daha etkilidir. 4) Her tuştan sonra parmağını ana sıradaki yerine döndür, ritmin eşit olsun.</p></section>' + h;
   IC.bolumler.forEach(b => {
     h += '<h2 class="sec">' + b.baslik + "<small>" + (b.aciklama || "") + '</small></h2><div class="list">';
     ALL.forEach((L, i) => {
@@ -325,21 +326,49 @@ function dersAc(i) {
   const L = ALL[i];
   sayfa("dersler", '<section class="panel glass" style="text-align:center"><div class="muted">' + L.bolum.baslik + " • Ders " + L.no + "</div><h1>" + L.baslik + "</h1>" +
     (L.yeni ? '<div class="big" style="letter-spacing:10px;margin:8px 0">' + [...L.yeni].join(" ").toUpperCase() + "</div>" : "") +
-    "<p>" + (L.ipucu || "") + '</p><p class="muted">Parlayan tuşa, belirtilen parmakla bas. Geçmek için en az %' + save.ayar.esik + " doğruluk gerekir.</p>" +
+    "<p>" + (L.ipucu || "") + "</p>" + (L.bilgi ? '<div class="hint" style="text-align:left;margin:10px 0;line-height:1.55"><b>Teknik not:</b> ' + L.bilgi + "</div>" : "") + '<p class="muted">Parlayan tuşa, belirtilen parmakla bas. Geçmek için en az %' + save.ayar.esik + " doğruluk gerekir" + (L.kapi && L.hedef ? " ve en az " + hedefMin(L) + " k/dk hız" : "") + ". Önce doğruluk, hız kendiliğinden gelir.</p>" +
     '<div class="btns"><button onclick="gezin(\'dersler\')">← Geri</button><button class="primary" onclick="dersBaslat(' + i + ')">Başla</button></div></section>');
 }
-function dersBaslat(i) {
-  const L = ALL[i]; sonBaslat = () => dersBaslat(i);
-  yazBaslat({ metin: metin(L), mod: "ders", engelle: save.ayar.hataDur, klavye: save.ayar.klavye, izinli: L.izinli, cik: () => dersAc(i),
+const hedefMin = L => Math.round(L.hedef * 0.8);
+function bugunSn() { const b = dayStr(new Date()); return save.gecmis.filter(g => dayStr(new Date(g.t)) === b).reduce((n, g) => n + (g.sn || 0), 0); }
+/* Ders içi adımlar: yeni tuşlar önce tek başına, sonra kelimede, en son ders metninde (parçadan bütüne). */
+function dersAdimlari(L) {
+  const m = o => metin(Object.assign({}, L, o));
+  if (L.zayif) {
+    const z = zayifTuslar().map(x => x.k).filter(k => !L.izinli || L.izinli.includes(k)).slice(0, 4).join("");
+    return [{ ad: "Zayıf tuşlarına özel" + (z ? " (" + [...z].join(" ").toUpperCase() + ")" : ""), metin: m({ yeni: z }) }];
+  }
+  if (L.yeni && L.tur === "harf") {
+    const A = [{ ad: "Tuşları tanı (yavaş, ritimli)", metin: m({ izinli: L.yeni, uzunluk: 40 }) }];
+    if (/\p{L}/u.test(L.yeni)) A.push({ ad: "Kelimelerde kullan", metin: m({ tur: "kelime", uzunluk: 70 }) });
+    A.push({ ad: "Ders alıştırması", metin: m({}) });
+    return A;
+  }
+  return [{ ad: "Ders alıştırması", metin: m({}) }];
+}
+function dersBaslat(i, a) {
+  a = a || 0; const L = ALL[i], A = dersAdimlari(L), st = A[a], son = a === A.length - 1;
+  sonBaslat = () => dersBaslat(i, a);
+  yazBaslat({ metin: st.metin, etiket: A.length > 1 ? "Adım " + (a + 1) + "/" + A.length + ": " + st.ad : "", mod: "ders", engelle: save.ayar.hataDur, klavye: save.ayar.klavye, izinli: L.izinli, cik: () => dersAc(i),
     bitti: s => {
-      const gecti = s.acc >= save.ayar.esik, eski = save.done[L.id];
+      if (!son) {
+        const iyi = s.acc >= 80;
+        modal('<div class="big">' + (iyi ? "✓" : "↻") + "</div><h2>Adım " + (a + 1) + " bitti</h2>" + sonucKutu(s) +
+          '<p class="muted">' + (iyi ? "Güzel. Sıradaki adımda yeni tuşlar daha gerçek bir metinde olacak." : "Bu adımı biraz daha yavaş ve dikkatli tekrar edelim.") + "</p>" +
+          '<div class="btns"><button onclick="modalKapat();dersBaslat(' + i + "," + a + ')">Tekrar</button>' + (iyi ? '<button class="primary" onclick="modalKapat();dersBaslat(' + i + "," + (a + 1) + ')">Sonraki adım →</button>' : "") + "</div>");
+        return;
+      }
+      const dogru = s.acc >= save.ayar.esik, hizli = !(L.kapi && L.hedef) || s.wpm >= hedefMin(L), gecti = dogru && hizli, eski = save.done[L.id];
       if (gecti) save.done[L.id] = { acc: Math.max(s.acc, eski ? eski.acc : 0), wpm: Math.max(s.wpm, eski ? eski.wpm : 0), t: Date.now() };
       gecmisEkle({ ad: "Ders: " + L.baslik, wpm: s.wpm, acc: s.acc, sn: s.sn });
-      const sonraki = i + 1 < ALL.length;
+      const sonraki = i + 1 < ALL.length, uzun = bugunSn() >= 1500;
       modal('<div class="big">' + (gecti ? "✓" : "↻") + "</div><h2>" + (gecti ? "Ders tamamlandı" : "Biraz daha deneyelim") + "</h2>" + sonucKutu(s) +
-        (gecti ? "" : '<p class="muted">Geçmek için %' + save.ayar.esik + " doğruluk gerekir. Önce doğru yazmaya odaklan.</p>") +
+        (!dogru ? '<p class="muted">Geçmek için %' + save.ayar.esik + " doğruluk gerekir. Hızı bırak, önce hatasız yazmaya odaklan.</p>" : "") +
+        (dogru && !hizli ? '<p class="muted">Doğruluğun yeterli. Bu derste ayrıca en az ' + hedefMin(L) + " k/dk gerekiyor: ritmini koruyup biraz hızlan.</p>" : "") +
+        (!gecti && s.hatali && s.hatali.length ? '<p class="muted">En çok hata yaptığın tuşlar: <b>' + s.hatali.map(k => k.toUpperCase()).join(", ") + "</b></p>" : "") +
         (L.hedef ? '<p class="muted">Hedef hız: ' + L.hedef + " k/dk " + (s.wpm >= L.hedef ? "✓ ulaştın" : "(henüz değil)") + "</p>" : "") +
-        '<div class="btns"><button onclick="modalKapat();dersBaslat(' + i + ')">Tekrar</button>' +
+        (uzun ? '<p class="muted">Bugün 25 dakikadan fazla çalıştın. Kısa ve sık çalışmak uzun seanstan daha iyi öğretir; dinlen, yarın devam et.</p>' : "") +
+        '<div class="btns"><button onclick="modalKapat();dersBaslat(' + i + "," + (A.length - 1) + ')">Tekrar</button>' +
         (gecti && sonraki ? '<button class="primary" onclick="modalKapat();dersAc(' + (i + 1) + ')">Sonraki ders →</button>' : "") +
         '<button onclick="gezin(\'dersler\')">Dersler</button></div>');
     } });
@@ -630,6 +659,7 @@ function analiz() {
 /* ---------- Profil ve ders tavsiyesi ---------- */
 function oneriler() {
   const o = [], esik = save.ayar.esik;
+  if (!seviyeKapi() && bugunSn() >= 1500) o.push({ b: "Bugünlük yeter, dinlen", a: "25 dakikadan fazla çalıştın. Kısa ve sık seanslar daha iyi öğretir.", f: "gezin('home')" });
   if (seviyeKapi()) return [{ b: "Seviye tespiti yap", a: "Dersler sonuca göre doğru yerden başlar.", f: "seviyeBaslat()" }];
   const son = save.gecmis.find(g => g.ad.startsWith("Ders: "));
   if (son && son.acc < esik) { const i = ALL.findIndex(l => "Ders: " + l.baslik === son.ad); if (i >= 0 && acik(i)) o.push({ b: "Son dersini tekrarla: " + ALL[i].baslik, a: "Doğruluğun %" + son.acc + " kaldı, geçmek için %" + esik + " gerekiyor.", f: "dersAc(" + i + ")" }); }
@@ -639,6 +669,8 @@ function oneriler() {
   if (z.length >= 2) o.push({ b: "Zayıf tuş çalışması", a: "En çok hata: " + z.slice(0, 3).map(x => x.k.toUpperCase()).join(", ") + ". 3-4 dakika yeter.", f: "zayifBaslat()" });
   const zayifDers = ALL.map((l, i) => ({ l, i, d: save.done[l.id] })).filter(x => x.d && x.d.acc < 95).sort((a, b) => a.d.acc - b.d.acc)[0];
   if (zayifDers) o.push({ b: "Tekrar et: " + zayifDers.l.baslik, a: "En iyi doğruluğun %" + zayifDers.d.acc + ". %95 üstüne çıkmak hızını da artırır.", f: "dersAc(" + zayifDers.i + ")" });
+  const eskiDers = ALL.map((l, i) => ({ l, i, d: save.done[l.id] })).filter(x => x.d && x.d.t && Date.now() - x.d.t > 3 * 864e5 && x.d.acc < 97 ).sort((a, b) => a.d.t - b.d.t)[0];
+  if (eskiDers && (!zayifDers || eskiDers.i !== zayifDers.i)) o.push({ b: "Aralıklı tekrar: " + eskiDers.l.baslik, a: "Üç günden uzun süredir çalışmadın. Kısa bir tekrar kalıcılığı artırır.", f: "dersAc(" + eskiDers.i + ")" });
   if (ilk < 0) { o.push({ b: "Zabıt provası çöz", a: "Tüm dersler bitti. Sınav tempoyu dene.", f: "gezin('zabit')" }); o.push({ b: "Hız testi yap", a: "Hızını ölç ve gelişimini gör.", f: "gezin('test')" }); }
   if (!o.length) o.push({ b: "Pratik yap", a: "Serbest bir çalışmayla ritmini koru.", f: "gezin('pratik')" });
   return o.slice(0, 3);
@@ -682,7 +714,7 @@ function ayarlar() {
   const A = save.ayar, tg = (k, ad, a) => "<label><span>" + ad + (a ? "<small>" + a + "</small>" : "") + '</span><input type="checkbox" ' + (A[k] ? "checked" : "") + ' onchange="ayarYaz(\'' + k + '\',this.checked)"></label>';
   sayfa("ayarlar", '<section class="panel glass"><h1>Ayarlar</h1><div class="form">' +
     tg("klavye", "Klavye çizimini göster", "Derslerde ve pratikte parmak yerleşimi") + tg("hataDur", "Hatalı tuşta dur", "Doğru tuşa basana kadar ilerleme") + '<label><span>Ses<small>Yanlış tuşta ya da her tuşta</small></span><select onchange="ayarYaz(\'sesTur\',this.value)">' + [["kapali", "Kapalı"], ["hata", "Sadece hata sesi"], ["tus", "Her tuşta tık sesi"]].map(([v, t]) => '<option value="' + v + '" ' + (A.sesTur === v ? "selected" : "") + ">" + t + "</option>").join("") + "</select></label>" +
-    '<label><span>Geçme doğruluğu<small>Dersi geçmek için gereken en düşük yüzde</small></span><select onchange="ayarYaz(\'esik\',+this.value)">' + [80, 85, 90, 95].map(v => '<option ' + (A.esik === v ? "selected" : "") + ' value="' + v + '">%' + v + "</option>").join("") + "</select></label>" +
+    '<label><span>Geçme doğruluğu<small>Dersi geçmek için gereken en düşük yüzde</small></span><select onchange="ayarYaz(\'esik\',+this.value)">' + [90, 95, 98].map(v => '<option ' + (A.esik === v ? "selected" : "") + ' value="' + v + '">%' + v + "</option>").join("") + "</select></label>" +
     '<label><span>Yazı boyutu</span><select onchange="ayarYaz(\'boyut\',this.value)">' + ["küçük", "orta", "büyük"].map(v => "<option " + (A.boyut === v ? "selected" : "") + ">" + v + "</option>").join("") + "</select></label>" +
     '</div></section>' +
     '<section class="panel glass"><h2>İlerlemeyi sıfırla</h2><p class="muted">Bu tarayıcıdaki tüm ders ve test kayıtları silinir.</p><button onclick="sifirla()">Her şeyi sıfırla</button></section>');

@@ -22,20 +22,21 @@ window.ICERIK = {
   bolumler: [
     { id: "a", onek: "a", baslik: "1. Ana sıra", aciklama: "Parmakların başlangıç yeri. Her şey buradan başlar.",
       dersler: [
-        { baslik: "Sol el: A S D F", yeni: "asdf", tur: "harf", ipucu: "Sol elinin parmaklarını A S D F tuşlarına koy: serçe A, yüzük S, orta D, işaret F. F tuşundaki küçük çıkıntıyı hisset." },
+        { baslik: "Sol el: A S D F", yeni: "asdf", tur: "harf", bilgi: "Sandalyede dik otur, ayakların yerde olsun; dirsekler yaklaşık 90 derece, bilekler masaya yaslanmasın. Parmak uçların ana sıradaki tuşların üstünde dursun. Her alıştırmada hedefimiz hız değil, doğru parmakla, eşit ritimle yazmaktır.", ipucu: "Sol elinin parmaklarını A S D F tuşlarına koy: serçe A, yüzük S, orta D, işaret F. F tuşundaki küçük çıkıntıyı hisset." },
         { baslik: "Sağ el: J K L Ş", yeni: "jklş", tur: "harf", ipucu: "Sağ elin J K L Ş üzerinde: işaret J, orta K, yüzük L, serçe Ş. J tuşunda da küçük bir çıkıntı var." },
-        { baslik: "İki el birlikte", yeni: "", tur: "harf", ipucu: "İki el de ana sırada. Boşluk tuşuna başparmağınla bas. Gözün ekranda olsun." },
+        { baslik: "İki el birlikte", yeni: "", tur: "harf", bilgi: "Boşluk tuşuna her zaman bir başparmakla bas. Tuşlara aynı güçte ve eşit aralıklarla bas: ritmik yazmak, hızlı ama hatalı yazmaktan daha çabuk gelişir.", ipucu: "İki el de ana sırada. Boşluk tuşuna başparmağınla bas. Gözün ekranda olsun." },
         { baslik: "Ana sıra kelimeleri 1", yeni: "", tur: "kelime", ipucu: "Gerçek kelimeler. Acele etme, doğruluk hızdan önemlidir." },
         { baslik: "G ve H", yeni: "gh", tur: "harf", ipucu: "İşaret parmakların bir tuş yana uzanır: sol işaret G, sağ işaret H. Sonra ana yerine döner." },
         { baslik: "İ tuşu", yeni: "i", tur: "harf", ipucu: "Sağ serçe parmağın Ş'nin yanındaki İ tuşuna uzanır." },
         { baslik: "Ana sıra kelimeleri 2", yeni: "", tur: "kelime", ipucu: "Ana sıradaki tüm harflerle kelimeler." },
         { baslik: "Ana sıra karışık", yeni: "", tur: "harf", uzunluk: 80, ipucu: "Ana sıra harflerini karışık yaz. Bakmadan yazmaya çalış." },
         { baslik: "Ana sıra akıcılığı", yeni: "", tur: "kelime", uzunluk: 90, ipucu: "Biraz daha uzun alıştırma. Ritmini bul: eşit aralıklarla yaz." },
-        { baslik: "Ana sıra pekiştirme", yeni: "", tur: "kelime", uzunluk: 130, hedef: 8, ipucu: "Üst sıraya geçmeden önce son tur. Hedef: dakikada 8 kelime, hatasız." }
+        { baslik: "Ana sıra pekiştirme", yeni: "", tur: "kelime", uzunluk: 130, hedef: 8, kapi: true, ipucu: "Üst sıraya geçmeden önce son tur. Hedef: dakikada 8 kelime, hatasız." },
+        { id: "a11", baslik: "Zayıf tuş turu", yeni: "", tur: "kelime", zayif: true, uzunluk: 100, ipucu: "Bu derste çalışma geçmişine göre en çok hata yaptığın tuşlar öne çıkar. Hatalı tuşta durup düşün, sonra devam et." }
       ]},
     { id: "b", onek: "b", baslik: "2. Üst sıra", aciklama: "Parmaklar yukarı uzanır, her seferinde ana sıraya döner.",
       dersler: [
-        { baslik: "E ve R", yeni: "er", tur: "harf", ipucu: "E'ye sol orta, R'ye sol işaret parmağı uzanır. Her tuştan sonra ana sıraya dön." },
+        { baslik: "E ve R", yeni: "er", tur: "harf", bilgi: "Üst sıraya uzanan parmak tuşa bastıktan sonra HEMEN ana sıradaki yerine dönsün. Bu alışkanlık sonraki tüm derslerin temelidir. Yanlış tuşa basarsan yavaşla, tahmin etme.", ipucu: "E'ye sol orta, R'ye sol işaret parmağı uzanır. Her tuştan sonra ana sıraya dön." },
         { baslik: "T ve Y", yeni: "ty", tur: "harf", ipucu: "T'yi sol işaret, Y'yi sağ işaret parmağı basar." },
         { baslik: "U ve ı", yeni: "uı", tur: "harf", ipucu: "U'yu sağ işaret, noktasız ı'yı sağ orta parmak basar. İ ile ı farklı tuşlardır." },
         { baslik: "O ve P", yeni: "op", tur: "harf", ipucu: "O'yu sağ yüzük, P'yi sağ serçe parmak basar." },
@@ -44,11 +45,11 @@ window.ICERIK = {
         { baslik: "Üst sıra kelimeleri 1", yeni: "", tur: "kelime", ipucu: "Üst ve ana sıra harfleriyle kelimeler." },
         { baslik: "Üst sıra kelimeleri 2", yeni: "", tur: "kelime", uzunluk: 90, ipucu: "Daha uzun bir kelime çalışması." },
         { baslik: "Üst sıra karışık", yeni: "", tur: "harf", uzunluk: 90, ipucu: "Üst ve ana sıra harfleri karışık." },
-        { baslik: "Üst sıra akıcılığı", yeni: "", tur: "kelime", uzunluk: 130, hedef: 10, ipucu: "Hedef: dakikada 10 kelime. Her tuştan sonra parmağı yerine getir." }
+        { baslik: "Üst sıra akıcılığı", yeni: "", tur: "kelime", uzunluk: 130, hedef: 10, kapi: true, ipucu: "Hedef: dakikada 10 kelime. Her tuştan sonra parmağı yerine getir." }
       ]},
     { id: "c", onek: "c", baslik: "3. Alt sıra", aciklama: "Parmaklar aşağı iner. Böylece tüm harfler tamamlanır.",
       dersler: [
-        { baslik: "C ve V", yeni: "cv", tur: "harf", ipucu: "C'ye sol orta, V'ye sol işaret parmağı aşağı iner." },
+        { baslik: "C ve V", yeni: "cv", tur: "harf", bilgi: "Alt sıraya uzanırken elini oynatma, yalnızca parmağını kıvır. Elin kıpırdıyorsa yavaşla.", ipucu: "C'ye sol orta, V'ye sol işaret parmağı aşağı iner." },
         { baslik: "B ve N", yeni: "bn", tur: "harf", ipucu: "B'yi sol işaret, N'yi sağ işaret parmağı basar." },
         { baslik: "M ve Ö", yeni: "mö", tur: "harf", ipucu: "M sağ işaret, Ö sağ orta parmakla basılır." },
         { baslik: "Ç", yeni: "ç", tur: "harf", ipucu: "Ç, sağ yüzük parmağıyla basılır." },
@@ -57,26 +58,28 @@ window.ICERIK = {
         { baslik: "Tüm harfler: kelimeler", yeni: "", tur: "kelime", uzunluk: 100, ipucu: "Artık tüm harfler elinin altında." },
         { baslik: "Tüm harfler: cümleler", yeni: "", tur: "cumle", uzunluk: 100, ipucu: "Cümlelerle devam. Ekrana bak, klavyeye değil." },
         { baslik: "Tüm harfler: paragraf", yeni: "", tur: "paragraf", uzunluk: 220, ipucu: "İlk uzun metnin. Sakin ve düzenli yaz." },
-        { baslik: "Tüm harfler: akıcılık", yeni: "", tur: "cumle", uzunluk: 160, hedef: 12, ipucu: "Hedef: dakikada 12 kelime." }
+        { baslik: "Tüm harfler: akıcılık", yeni: "", tur: "cumle", uzunluk: 160, hedef: 12, kapi: true, ipucu: "Hedef: dakikada 12 kelime." },
+        { id: "c11", baslik: "Zayıf tuş turu", yeni: "", tur: "kelime", zayif: true, uzunluk: 120, ipucu: "Zayıf tuşların öne çıktığı tekrar. Aralıklı tekrar bilgiyi kalıcı yapar." }
       ]},
     { id: "d", onek: "d", baslik: "4. Türkçe karakterler", aciklama: "ç ş ğ ü ö ı: Türkçe yazıda en çok hata yapılan harfler.",
       dersler: [
-        { baslik: "ı ve i farkı", yeni: "", tur: "cumle", icerir: "ı", uzunluk: 110, ipucu: "i sağ serçeyle, ı sağ orta parmakla basılır. Karıştırma!" },
+        { baslik: "ı ve i farkı", yeni: "", tur: "cumle", icerir: "ı", uzunluk: 110, bilgi: "Türkçe Q klavyede noktalı i ana sırada (sağ serçe), noktasız ı üst sırada (sağ orta parmak) bulunur. Bu iki tuşu karıştırmak en sık yapılan hatadır; kelimeyi okurken hangisi olduğuna dikkat et.", ipucu: "i sağ serçeyle, ı sağ orta parmakla basılır. Karıştırma!" },
         { baslik: "ç ve ş", yeni: "çş", tur: "cumle", icerir: "çş", uzunluk: 110, ipucu: "ş sağ serçe (ana sıra), ç sağ yüzük (alt sıra)." },
         { baslik: "ğ, ü, ö", yeni: "ğüö", tur: "cumle", icerir: "ğüö", uzunluk: 110, ipucu: "ğ ve ü sağ serçeye, ö sağ orta parmağa aittir." },
         { baslik: "Türkçe karakter kelimeleri", yeni: "", tur: "cumle", icerir: "çşğüöı", uzunluk: 140, ipucu: "Tüm Türkçe karakterler birlikte." },
-        { baslik: "Türkçe karakter paragrafı", yeni: "", tur: "paragraf", icerir: "çşğüöı", uzunluk: 240, hedef: 14, ipucu: "Hedef: dakikada 14 kelime." }
+        { baslik: "Türkçe karakter paragrafı", yeni: "", tur: "paragraf", icerir: "çşğüöı", uzunluk: 240, hedef: 14, kapi: true, ipucu: "Hedef: dakikada 14 kelime." }
       ]},
     { id: "e", onek: "e", baslik: "5. Büyük harf ve noktalama", aciklama: "Shift tuşu, nokta, virgül ve diğer işaretler. Gerçek metinler için şart.",
       dersler: [
-        { baslik: "Büyük harf: sağ Shift", yeni: "", tur: "kelime", buyuk: true, ipucu: "Sol elle yazacağın büyük harflerde SAĞ Shift'i serçenle bas. Sağ elle yazacağın harflerde SOL Shift'i kullan." },
+        { baslik: "Büyük harf: sağ Shift", yeni: "", tur: "kelime", buyuk: true, bilgi: "Shift'i hep karşı elin serçesiyle bas ve harfi yazdıktan sonra hemen bırak. Büyük harf yazan elin Shift'e uzanmasın, diğer el yardım etsin.", ipucu: "Sol elle yazacağın büyük harflerde SAĞ Shift'i serçenle bas. Sağ elle yazacağın harflerde SOL Shift'i kullan." },
         { baslik: "Büyük harf: kelimeler", yeni: "", tur: "kelime", buyuk: true, uzunluk: 100, ipucu: "Her kelime büyük harfle. Shift'i bırakmayı unutma." },
         { baslik: "Cümle başı büyük harf", yeni: "", tur: "cumle", icerir: ".", ipucu: "Cümleler büyük harfle başlar, nokta ile biter. Nokta tuşuna sağ serçeyle bas." },
         { baslik: "Virgül", yeni: "", tur: "cumle", icerir: ",", ipucu: "Virgül ve nokta işaretlerini içeren cümleler." },
         { baslik: "Soru ve ünlem", yeni: "", tur: "cumle", icerir: "?!", uzunluk: 110, ipucu: "Soru işareti ve ünlem için Shift gerekir." },
         { baslik: "Tırnak, iki nokta, kesme", yeni: "", tur: "cumle", icerir: "\":'", uzunluk: 120, ipucu: "Tırnak ve kesme işaretlerinin yerini ekrandaki klavye çiziminden takip et; bu tuşlarda Shift gerekebilir." },
         { baslik: "Noktalamalı cümleler", yeni: "", tur: "cumle", uzunluk: 140, icerir: ",", ipucu: "Büyük harf, virgül ve nokta birlikte." },
-        { baslik: "Noktalamalı paragraf", yeni: "", tur: "paragraf", uzunluk: 260, hedef: 15, ipucu: "Gerçek bir metin gibi. Büyük harflere ve noktalamaya dikkat." }
+        { baslik: "Noktalamalı paragraf", yeni: "", tur: "paragraf", uzunluk: 260, hedef: 15, kapi: true, ipucu: "Gerçek bir metin gibi. Büyük harflere ve noktalamaya dikkat." },
+        { id: "e9", baslik: "Zayıf tuş turu", yeni: "", tur: "cumle", zayif: true, uzunluk: 140, ipucu: "Zayıf tuşlar cümle içinde. Hata yaptığın tuşlarda yavaşla." }
       ]},
     { id: "f", onek: "f", baslik: "6. Rakamlar", aciklama: "Üst sıradaki sayı tuşları.",
       dersler: [
@@ -85,22 +88,23 @@ window.ICERIK = {
         { baslik: "7 8 9 0", yeni: "7890", tur: "harf", ipucu: "7'yi sağ işaret, 8'i sağ orta, 9'u sağ yüzük, 0'ı sağ serçe basar." },
         { baslik: "Rakamlar karışık", yeni: "", tur: "harf", uzunluk: 80, ipucu: "Tüm rakamlar karışık." },
         { baslik: "Rakamlı cümleler", yeni: "", tur: "cumle", icerir: "0123456789", uzunluk: 120, ipucu: "Tarih, saat ve sayı içeren cümleler." },
-        { baslik: "Rakamlı paragraf", yeni: "", tur: "paragraf", icerir: "0123456789", uzunluk: 220, hedef: 15, ipucu: "Sayılar metin içinde: rakamdan harfe dönüşte parmağın yerine dön." }
+        { baslik: "Rakamlı paragraf", yeni: "", tur: "paragraf", icerir: "0123456789", uzunluk: 220, hedef: 15, kapi: true, ipucu: "Sayılar metin içinde: rakamdan harfe dönüşte parmağın yerine dön." }
       ]},
     { id: "g", onek: "g", baslik: "7. Bakmadan yazma", aciklama: "Parmak hafızasını oturtma. İstersen Ayarlar'dan klavye çizimini kapat.",
       dersler: [
-        { baslik: "Zayıf parmaklar: serçeler", yeni: "qazşpğü", tur: "harf", uzunluk: 100, ipucu: "Serçe parmaklar en zayıf parmaklardır. Yavaş ve doğru yaz." },
+        { baslik: "Zayıf parmaklar: serçeler", yeni: "qazşpğü", tur: "harf", uzunluk: 100, bilgi: "Bu bölümde klavye çizimini kapatmayı dene (Ayarlar). Tuşu bulamazsan bakma: tahmin et, hata yaparsan yaptığın hatadan öğren. Parmak hafızası bu sıkıntıdan oluşur.", ipucu: "Serçe parmaklar en zayıf parmaklardır. Yavaş ve doğru yaz." },
         { baslik: "Zayıf parmaklar: yüzükler", yeni: "wsxolç", tur: "harf", uzunluk: 100, ipucu: "Yüzük parmakların tuşları. Parmağı tuşa indirip yerine geri çıkar." },
         { baslik: "Sol el harfleri", yeni: "qwertasdfgzxcvb", tur: "harf", uzunluk: 110, ipucu: "Yalnızca sol elin harfleri." },
         { baslik: "Sağ el harfleri", yeni: "yuıopğühjklşinmöç", tur: "harf", uzunluk: 110, ipucu: "Yalnızca sağ elin harfleri." },
         { baslik: "Rastgele harf akışı", yeni: "", tur: "harf", uzunluk: 140, ipucu: "Anlamsız harf dizileri: yalnızca parmak hafızasını sınar." },
-        { baslik: "Bakmadan kelimeler", yeni: "", tur: "kelime", uzunluk: 140, hedef: 18, ipucu: "Gözün yalnızca ekranda. Hedef: dakikada 18 kelime." },
-        { baslik: "Bakmadan cümleler", yeni: "", tur: "cumle", uzunluk: 160, hedef: 20, ipucu: "Klavye çizimini kapatıp dene." },
-        { baslik: "Bakmadan paragraf", yeni: "", tur: "paragraf", uzunluk: 280, hedef: 22, ipucu: "Ayarlar'dan klavye çizimini kapat. Hedef: dakikada 22 kelime." }
+        { baslik: "Bakmadan kelimeler", yeni: "", tur: "kelime", uzunluk: 140, hedef: 18, kapi: true, ipucu: "Gözün yalnızca ekranda. Hedef: dakikada 18 kelime." },
+        { baslik: "Bakmadan cümleler", yeni: "", tur: "cumle", uzunluk: 160, hedef: 20, kapi: true, ipucu: "Klavye çizimini kapatıp dene." },
+        { baslik: "Bakmadan paragraf", yeni: "", tur: "paragraf", uzunluk: 280, hedef: 22, kapi: true, ipucu: "Ayarlar'dan klavye çizimini kapat. Hedef: dakikada 22 kelime." },
+        { id: "g9", baslik: "Zayıf tuş turu", yeni: "", tur: "cumle", zayif: true, uzunluk: 160, ipucu: "Hız bölümüne geçmeden son tekrar: en zayıf tuşlarına odaklan." }
       ]},
     { id: "h", onek: "h", baslik: "8. Hız ve akıcılık", aciklama: "Artık hız zamanı. Doğruluğu koruyarak hızlan.", serbest: true,
       dersler: [
-        { baslik: "Kısa cümleler", yeni: "", tur: "cumle", uzunluk: 140, hedef: 15, ipucu: "Hedef: dakikada 15 kelime, hatasız." },
+        { baslik: "Kısa cümleler", yeni: "", tur: "cumle", uzunluk: 140, hedef: 15, bilgi: "Yazarken gözün bir sonraki kelimede olsun, şu an yazdığında değil. Hızlı yazanlar parmaklarını sırayla, birbirine bindirerek kullanır; bu, eşit ritim ve doğrulukla kendiliğinden gelir.", ipucu: "Hedef: dakikada 15 kelime, hatasız." },
         { baslik: "Orta cümleler", yeni: "", tur: "cumle", uzunluk: 180, hedef: 20, ipucu: "Hedef: dakikada 20 kelime." },
         { baslik: "Kelime sprinti", yeni: "", tur: "kelime", uzunluk: 200, hedef: 25, ipucu: "Tek tek kelimeler, tek bir akışta." },
         { baslik: "Paragraf 1", yeni: "", tur: "paragraf", uzunluk: 300, hedef: 25, ipucu: "Uzun metinde ritmini koru." },
