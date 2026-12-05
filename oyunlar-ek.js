@@ -7,7 +7,7 @@ OYUNLAR.push({
     const P = { kolay: { v: 40, ara: 1.4, can: 7 }, orta: { v: 58, ara: 1.0, can: 5 }, zor: { v: 80, ara: 0.75, can: 4 } }[zor], H = 380;
     const K = oyunKur(alan, "balon", zor, [["skor", "Skor", 0], ["can", "Can", "♥".repeat(P.can)], ["sev", "Seviye", 1]], H);
     const zayif = zayifTuslar().map(x => x.k).filter(k => /\p{L}/u.test(k)), harfler = [...TUM];
-    let b = [], skor = 0, can = P.can, sev = 1, pat = 0, sayac = 0.5, son = performance.now(), raf = 0, bitti = false;
+    const uy = oyunUyum(); let b = [], skor = 0, can = P.can, sev = 1, pat = 0, sayac = 0.5, son = performance.now(), raf = 0, bitti = false;
     function ekle() {
       const c = zayif.length && Math.random() < 0.5 ? zayif[Math.floor(Math.random() * zayif.length)] : harfler[Math.floor(Math.random() * harfler.length)];
       const el = document.createElement("div"), hue = Math.floor(Math.random() * 360);
@@ -15,18 +15,18 @@ OYUNLAR.push({
       el.textContent = c.toUpperCase(); el.style.left = Math.random() * (K.saha.clientWidth - 56) + "px"; K.saha.appendChild(el); b.push({ c, el, y: H });
     }
     function dongu(t) {
-      const dt = Math.min(0.1, (t - son) / 1000); son = t; const v = P.v * (1 + (sev - 1) * 0.12);
+      const dt = Math.min(0.1, (t - son) / 1000); son = t; const v = P.v * (1 + (sev - 1) * 0.12) * uy.x;
       sayac -= dt; if (sayac <= 0) { ekle(); sayac = Math.max(0.35, P.ara * Math.pow(0.92, sev - 1)); }
       for (const x of b.slice()) {
         x.y -= v * dt; x.el.style.top = x.y + "px";
-        if (x.y < -40) { x.el.remove(); b = b.filter(z => z !== x); can--; K.set("can", "♥".repeat(Math.max(0, can))); if (can <= 0) { bitti = true; oyunBitis(K.saha, "balon", zor, skor, pat + " balon • seviye " + sev); return; } }
+        if (x.y < -40) { x.el.remove(); b = b.filter(z => z !== x); can--; uy.kotu(); K.set("can", "♥".repeat(Math.max(0, can))); if (can <= 0) { bitti = true; oyunBitis(K.saha, "balon", zor, skor, pat + " balon • seviye " + sev); return; } }
       }
       raf = requestAnimationFrame(dongu);
     }
     K.tus(e => {
       if (bitti) return; const c = trLower(e.key), a = b.filter(x => x.c === c).sort((p, q) => p.y - q.y)[0]; if (!a) return;
       a.el.style.transform = "scale(1.7)"; a.el.style.opacity = "0"; setTimeout(() => a.el.remove(), 220); b = b.filter(z => z !== a);
-      skor += 10; pat++; if (pat % 15 === 0) { sev++; K.set("sev", sev); } K.set("skor", skor);
+      skor += 10; pat++; uy.iyi(); if (pat % 15 === 0) { sev++; K.set("sev", sev); } K.set("skor", skor);
     });
     raf = requestAnimationFrame(dongu);
     return () => { cancelAnimationFrame(raf); K.son(); };
@@ -41,7 +41,7 @@ OYUNLAR.push({
     const K = oyunKur(alan, "avi", zor, [["skor", "Skor", 0], ["sure", "Süre", "60.0"], ["kel", "Kelime", 0]], 300);
     let sure = 60, skor = 0, kel = 0, w = "", yaz = "", bitti = false, onceki = performance.now();
     const goster = () => { K.saha.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 2.6rem Consolas,monospace;letter-spacing:3px"><span style="color:var(--ok)">' + w.slice(0, yaz.length) + "</span><span>" + w.slice(yaz.length) + "</span></div>"; };
-    const yeni = () => { const p = havuz[Math.floor(Math.random() * havuz.length)]; w = p === w ? havuz[0] : p; yaz = ""; goster(); };
+    const yeni = () => { const p = oyunRastgele(havuz); w = p === w ? havuz[0] : p; yaz = ""; goster(); };
     const tm = setInterval(() => { const n = performance.now(); sure -= (n - onceki) / 1000; onceki = n; if (sure <= 0 && !bitti) { bitti = true; clearInterval(tm); oyunBitis(K.saha, "avi", zor, skor, kel + " kelime"); } else K.set("sure", Math.max(0, sure).toFixed(1)); }, 100);
     K.tus(e => {
       if (bitti) return; const c = trLower(e.key);
@@ -64,7 +64,7 @@ OYUNLAR.push({
     let kar = "";
     const sonraki = () => {
       if (tur >= TUR) { bitti = true; clearInterval(tm); oyunBitis(K.saha, "karisik", zor, skor, cozulen + "/" + TUR + " kelime"); return; }
-      tur++; K.set("tur", tur + "/" + TUR); w = havuz[Math.floor(Math.random() * havuz.length)]; do { kar = oyunKarb([...w]).join(""); } while (kar === w); yaz = ""; kal = P.t; ciz();
+      tur++; K.set("tur", tur + "/" + TUR); w = oyunRastgele(havuz); do { kar = oyunKarb([...w]).join(""); } while (kar === w); yaz = ""; kal = P.t; ciz();
     };
     const ciz = ek => { K.saha.innerHTML = '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px"><div style="font:600 2.6rem Consolas,monospace;letter-spacing:6px">' + kar.toUpperCase() + '</div><div style="font:600 1.8rem Consolas,monospace;min-height:2.4rem;letter-spacing:3px;color:var(--accent)">' + yaz + '▌</div><div class="muted">' + (ek || "&nbsp;") + "</div></div>"; };
     const kontrol = () => {
@@ -92,7 +92,7 @@ OYUNLAR.push({
     const K = oyunKur(alan, "hayat", zor, [["skor", "Süre (sn)", 0], ["can", "Can", "♥♥♥"], ["kel", "Kelime", 0]], 300);
     let can = 3, kel = 0, tl = P.t, w = "", yaz = "", bas = performance.now(), wBas = bas, raf = 0, bitti = false;
     const goster = () => { K.saha.innerHTML = '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px"><div style="font:600 2.6rem Consolas,monospace;letter-spacing:3px"><span style="color:var(--ok)">' + w.slice(0, yaz.length) + "</span>" + w.slice(yaz.length) + '</div><div style="width:70%;height:8px;border-radius:6px;background:rgba(255,255,255,.12)"><div id="hBar" style="height:100%;border-radius:6px;background:var(--accent);width:100%"></div></div></div>'; };
-    const yeni = () => { const hav = oyunHavuz(3, Math.min(10, 4 + Math.floor(kel / 5))); w = hav[Math.floor(Math.random() * hav.length)]; yaz = ""; wBas = performance.now(); goster(); };
+    const yeni = () => { const hav = oyunHavuz(3, Math.min(10, 4 + Math.floor(kel / 5))); w = oyunRastgele(hav); yaz = ""; wBas = performance.now(); goster(); };
     function dongu(t) {
       const gecen = (t - wBas) / 1000, bar = K.saha.querySelector("#hBar"); if (bar) bar.style.width = Math.max(0, 100 - gecen / tl * 100) + "%";
       K.set("skor", ((performance.now() - bas) / 1000).toFixed(1));
@@ -119,7 +119,7 @@ OYUNLAR.push({
       try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
       K = oyunKur(alan, "ritim", zor, [["skor", "Puan", 0], ["tam", "Tam vuruş", 0], ["geri", "Geri bildirim", "Hazır"]], 300);
       const per = 60000 / bpm, yaklas = Math.min(110, per * 0.2), iyi = Math.min(200, per * 0.35), hav = oyunHavuz(3, 6);
-      let m = ""; while (m.length < 48) m += (m ? " " : "") + hav[Math.floor(Math.random() * hav.length)];
+      let m = ""; while (m.length < 48) m += (m ? " " : "") + oyunRastgele(hav);
       let poz = 0, skor = 0, tam = 0, dogru = 0, sonVurus = performance.now() + 1500, kare = 0;
       const ciz = () => { K.saha.innerHTML = '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px"><div id="rDaire" style="width:70px;height:70px;border-radius:50%;background:rgba(207,220,255,.25);border:2px solid var(--accent);transition:transform .08s"></div><div style="font:600 1.5rem Consolas,monospace;letter-spacing:2px;padding:0 20px;text-align:center;word-break:break-word">' + [...m].map((c, i) => '<span style="' + (i < poz ? "color:var(--ok)" : i === poz ? "background:rgba(255,255,255,.28);border-radius:4px" : "color:var(--muted)") + '">' + (c === " " ? "&nbsp;" : c) + "</span>").join("") + "</div></div>"; };
       ciz(); K.set("geri", "Vuruşu bekle");

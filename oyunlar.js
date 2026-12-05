@@ -9,6 +9,20 @@
 var OYUN = null; /* çalışan oyunun durdur fonksiyonu */
 const ZORLUKLAR = [["kolay", "Kolay"], ["orta", "Orta"], ["zor", "Zor"]];
 let oyunSecim = { id: null, zorluk: "orta" };
+/* Zorluk otomatik: seviye tespiti + son alıştırma/test sonuçlarından (hız, doğruluk) belirlenir. */
+function oyunSeviyeBilgi() {
+  const g = (save.gecmis || []).filter(x => x.wpm > 0).slice(0, 8), sv = save.seviye;
+  let wpm = sv ? sv.wpm : 15, acc = sv ? sv.acc : 92;
+  if (g.length) { const ort = k => g.reduce((n, x) => n + (x[k] || 0), 0) / g.length, w = g.length >= 3 ? 1 : 0.5; wpm = sv ? wpm * (1 - w) + ort("wpm") * w : ort("wpm"); acc = ort("acc") || acc; }
+  if (acc < 90) wpm *= 0.85;
+  return { wpm: Math.round(wpm), acc: Math.round(acc), z: wpm < 16 ? "kolay" : wpm < 32 ? "orta" : "zor" };
+}
+const oyunUyum = () => ({ x: 1, iyi() { this.x = Math.min(1.4, this.x * 1.012); }, kotu() { this.x = Math.max(0.7, this.x * 0.9); } });
+function oyunRastgele(hav) {
+  const z = zayifTuslar().map(x => x.k);
+  if (z.length && Math.random() < 0.4) { const a = hav.filter(w => [...w].some(c => z.includes(c))); if (a.length) return a[Math.floor(Math.random() * a.length)]; }
+  return hav[Math.floor(Math.random() * hav.length)];
+}
 
 function skorKaydet(id, z, skor) {
   save.oyun = save.oyun || {}; const o = save.oyun[id] || (save.oyun[id] = {});
@@ -28,7 +42,7 @@ const OYUNLAR = [
         '<div id="oSaha" style="position:relative;height:380px;overflow:hidden;border-radius:16px;background:rgba(0,0,0,.22)"></div>' +
         '<div class="muted" style="text-align:center;margin-top:8px">Kelimeyi yaz, kendiliğinden patlar. Esc: çık • Tab: yeniden başla</div>';
       const saha = alan.querySelector("#oSaha"), H = 380;
-      let kel = [], skor = 0, can = P.can, sev = 1, patlayan = 0, son = performance.now(), sayac = P.ara * 0.6, bitti = false, raf = 0, hedef = null, yazilan = "", seri = 0;
+      const uy = oyunUyum(); let kel = [], skor = 0, can = P.can, sev = 1, patlayan = 0, son = performance.now(), sayac = P.ara * 0.6, bitti = false, raf = 0, hedef = null, yazilan = "", seri = 0;
       const cizCan = () => { alan.querySelector("#oCan").textContent = "♥".repeat(Math.max(0, can)); };
       const ciz = () => {
         kel.forEach(k => {
@@ -49,7 +63,7 @@ const OYUNLAR = [
         k.el.style.transition = "transform .25s,opacity .25s"; k.el.style.transform = "scale(1.6)"; k.el.style.opacity = "0";
         setTimeout(() => k.el.remove(), 260);
         kel = kel.filter(x => x !== k); hedef = null; yazilan = ""; seri++;
-        skor += k.w.length * 10 + Math.min(seri, 10) * 2; patlayan++;
+        skor += k.w.length * 10 + Math.min(seri, 10) * 2; patlayan++; uy.iyi();
         if (patlayan % 10 === 0) sev++;
       }
       function bit() {
@@ -60,11 +74,11 @@ const OYUNLAR = [
       }
       function dongu(t) {
         const dt = Math.min(0.1, (t - son) / 1000); son = t;
-        const v = P.v * (1 + (sev - 1) * 0.16);
+        const v = P.v * (1 + (sev - 1) * 0.16) * uy.x;
         sayac -= dt; if (sayac <= 0) { ekle(); sayac = Math.max(0.55, P.ara * Math.pow(0.9, sev - 1)); }
         for (const k of kel.slice()) {
           k.y += v * dt;
-          if (k.y > H - 34) { k.el.remove(); kel = kel.filter(x => x !== k); if (k === hedef) { hedef = null; yazilan = ""; } can--; seri = 0; cizCan(); if (can <= 0) { bit(); return; } }
+          if (k.y > H - 34) { k.el.remove(); kel = kel.filter(x => x !== k); if (k === hedef) { hedef = null; yazilan = ""; } can--; seri = 0; uy.kotu(); cizCan(); if (can <= 0) { bit(); return; } }
         }
         ciz(); raf = requestAnimationFrame(dongu);
       }
@@ -90,15 +104,15 @@ const OYUNLAR = [
 
 function oyunBaslat(id) {
   const o = OYUNLAR.find(x => x.id === id); if (!o) return;
-  oyunDurdur(); oyunSecim.id = id;
+  oyunDurdur(); oyunSecim.id = id; oyunSecim.zorluk = oyunSeviyeBilgi().z;
   sayfa("oyunlar", '<section class="panel glass"><div class="muted">' + o.ad + " • " + (ZORLUKLAR.find(z => z[0] === oyunSecim.zorluk) || [])[1] + '</div><div id="oyunAlan"></div></section>');
   OYUN = o.baslat(oyunSecim.zorluk, document.getElementById("oyunAlan"));
 }
-function oyunZorluk(z) { oyunSecim.zorluk = z; oyunlar(); }
 function oyunlar() {
   oyunDurdur();
-  const zb = '<div class="seg">' + ZORLUKLAR.map(([k, t]) => '<button class="' + (k === oyunSecim.zorluk ? "on" : "") + '" onclick="oyunZorluk(\'' + k + '\')">' + t + "</button>").join("") + "</div>";
-  sayfa("oyunlar", '<section class="panel glass"><h1>Oyunlar</h1><p class="muted">Yazmayı eğlenceyle pekiştir. Zorluğu seç, bir oyun başlat.</p>' + zb + "</section>" +
+  const sv = oyunSeviyeBilgi(); oyunSecim.zorluk = sv.z;
+  const zb = '<p class="muted">Zorluk senin seviyene göre otomatik ayarlanır: <b>' + ZORLUKLAR.find(z => z[0] === sv.z)[1] + "</b> (yaklaşık " + sv.wpm + " k/dk, %" + sv.acc + " doğruluk). Oynadıkça oyun içinde de sana uyum sağlar." + (save.seviye ? "" : " Seviye tespiti yaparsan daha doğru ayarlanır.") + "</p>";
+  sayfa("oyunlar", '<section class="panel glass"><h1>Oyunlar</h1><p class="muted">Yazmayı eğlenceyle pekiştir. Bir oyun seç.</p>' + zb + "</section>" +
     '<div class="list">' + OYUNLAR.map(o => '<div class="row glass" onclick="oyunBaslat(\'' + o.id + '\')"><div class="t"><b>' + o.ad + "</b><small>" + o.aciklama + " Rekorun: " + rekor(o.id, oyunSecim.zorluk) + '</small></div><div class="st">Oyna →</div></div>').join("") + "</div>");
 }
 
