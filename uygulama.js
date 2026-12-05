@@ -1,0 +1,559 @@
+/* ===================== 10 Parmak Klavye Öğren – uygulama kodu =====================
+   İçerik (dersler, metinler, sınav provaları) dersler.js / icerik.js dosyasındadır. */
+"use strict";
+const IC = window.ICERIK;
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const trLower = s => s.toLocaleLowerCase("tr");
+const trUpper = s => s.toLocaleUpperCase("tr");
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- Parmaklar ---------- */
+const FINGERS = {
+  lp: "Sol serçe parmak", lr: "Sol yüzük parmağı", lm: "Sol orta parmak", li: "Sol işaret parmağı",
+  th: "Başparmak",
+  ri: "Sağ işaret parmağı", rm: "Sağ orta parmak", rr: "Sağ yüzük parmağı", rp: "Sağ serçe parmak"
+};
+const TINT = { lp: "rgba(150,180,255,.10)", lr: "rgba(150,180,255,.16)", lm: "rgba(150,180,255,.22)", li: "rgba(150,180,255,.30)", th: "rgba(255,255,255,.08)",
+  ri: "rgba(180,160,255,.30)", rm: "rgba(180,160,255,.22)", rr: "rgba(180,160,255,.16)", rp: "rgba(180,160,255,.10)" };
+const FMAP = {};
+const assign = (f, s) => [...s].forEach(c => FMAP[c] = f);
+assign("lp", "\"1qaz"); assign("lr", "2wsx"); assign("lm", "3edc"); assign("li", "45rfvtgb");
+assign("ri", "67yhnujm"); assign("rm", "8ıkö"); assign("rr", "9olç"); assign("rp", "0*-pğüşi,.");
+FMAP[" "] = "th"; FMAP.ShiftL = "lp"; FMAP.ShiftR = "rp";
+const ROWS = ["\"1234567890*-", "qwertyuıopğü", "asdfghjklşi,", "zxcvbnmöç."];
+/* Türkçe Q: Shift ile basılan işaretler -> hangi tuşun üstünde */
+const SHIFTLI = { "!": "1", "'": "2", "^": "3", "+": "4", "%": "5", "&": "6", "/": "7", "(": "8", ")": "9", "=": "0", "?": "*", "_": "-", ";": ",", ":": "." };
+const keyEl = k => [...document.querySelectorAll("#kb .key")].find(e => e.dataset.k === k);
+
+function keysFor(ch) {
+  if (ch === " ") return [" "];
+  if (SHIFTLI[ch]) return [SHIFTLI[ch], FMAP[SHIFTLI[ch]][0] === "l" ? "ShiftR" : "ShiftL"];
+  const lo = trLower(ch);
+  if (FMAP[lo] && /\p{L}/u.test(ch)) return ch !== lo ? [lo, FMAP[lo][0] === "l" ? "ShiftR" : "ShiftL"] : [lo];
+  if (FMAP[ch]) return [ch];
+  return [];
+}
+function hintFor(ch) {
+  if (ch === " ") return "<b>Boşluk</b> → başparmak";
+  const ks = keysFor(ch);
+  if (!ks.length) return "<b>" + ch + "</b> → bu işaretin tuşu klavyene göre değişebilir";
+  if (ks.length === 2 && !/\p{L}/u.test(ch)) return "<b>" + ch + "</b> → " + FINGERS[FMAP[ks[1]]] + " ile Shift + " + FINGERS[FMAP[ks[0]]] + " (" + ks[0] + " tuşu)";
+  if (ks.length === 2) return "<b>" + ch + "</b> → " + FINGERS[FMAP[ks[1]]] + " ile Shift + " + FINGERS[FMAP[ks[0]]];
+  return "<b>" + ch + "</b> → " + FINGERS[FMAP[ks[0]]];
+}
+function kbHTML() {
+  let h = '<div class="kb" id="kb">';
+  ROWS.forEach((r, i) => {
+    h += '<div class="krow" style="margin-left:' + (i * 14) + 'px">';
+    if (i === 3) h += '<div class="key sh" data-k="ShiftL" style="--c:' + TINT.lp + '">Shift</div>';
+    [...r].forEach(k => h += '<div class="key" data-k="' + k.replace(/"/g, "&quot;") + '" style="--c:' + TINT[FMAP[k]] + '">' + k + "</div>");
+    if (i === 3) h += '<div class="key sh" data-k="ShiftR" style="--c:' + TINT.rp + '">Shift</div>';
+    h += "</div>";
+  });
+  return h + '<div class="krow"><div class="key space" data-k=" ">boşluk</div></div></div>';
+}
+
+/* ---------- Dersler ---------- */
+const ALL = [];
+(function build() {
+  let cum = "";
+  IC.bolumler.forEach(b => b.dersler.forEach((d, n) => {
+    cum += d.yeni || "";
+    ALL.push(Object.assign({}, d, { id: d.id || b.onek + (n + 1), bolum: b, no: n + 1, izinli: b.serbest ? null : cum }));
+  }));
+})();
+const idxOf = id => ALL.findIndex(l => l.id === id);
+
+/* ---------- Kayıt ---------- */
+const KEY = "onparmak_v2";
+const VARSAYILAN_AYAR = { klavye: true, ses: false, esik: 90, boyut: "orta", hataDur: true, driveClientId: "", zabitSure: (IC.zabit && IC.zabit.sureDakika) || 5 };
+function bos() { return { done: {}, days: [], gecmis: [], tus: {}, seviye: null, atladi: false, updated: 0, ayar: Object.assign({}, VARSAYILAN_AYAR) }; }
+function yukle() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.done) { const b = bos(); const r = Object.assign(b, s); r.ayar = Object.assign({}, VARSAYILAN_AYAR, s.ayar); return r; } } catch (e) {}
+  return bos();
+}
+let save = yukle();
+let driveTimer = null;
+function store() {
+  save.updated = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
+  if (Drive.tok) { clearTimeout(driveTimer); driveTimer = setTimeout(() => Drive.yukle(), 1500); }
+  uygulaAyar();
+}
+function dayStr(d) { const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+function streak() {
+  const set = new Set(save.days); let d = new Date();
+  if (!set.has(dayStr(d))) d.setDate(d.getDate() - 1);
+  let n = 0; while (set.has(dayStr(d))) { n++; d.setDate(d.getDate() - 1); } return n;
+}
+function baslangic() { if (save.seviye) { const i = idxOf(save.seviye.id); return i < 0 ? 0 : i; } return 0; }
+function acik(i) { return i <= baslangic() || i === 0 || !!save.done[ALL[i - 1].id]; }
+function uygulaAyar() {
+  const f = { "küçük": "1.3rem", orta: "1.6rem", "büyük": "2rem" }[save.ayar.boyut] || "1.6rem";
+  document.documentElement.style.setProperty("--fs", f);
+}
+function gunEkle() { const t = dayStr(new Date()); if (!save.days.includes(t)) save.days.push(t); }
+function gecmisEkle(k) { save.gecmis.unshift(Object.assign({ t: Date.now() }, k)); save.gecmis = save.gecmis.slice(0, 100); }
+
+/* ---------- Metin üretimi ---------- */
+const harfSayi = s => trLower(s).replace(/[^\p{L}\p{N}]/gu, "");
+function uygun(s, izinli) { return !izinli || [...harfSayi(s)].every(c => izinli.includes(c)); }
+const TUM = "abcçdefgğhıijklmnoöprsştuüvyz";
+function metin(o) {
+  const hedef = o.uzunluk || 60, izinli = o.izinli || null, yeni = o.yeni || "";
+  const odak = yeni || izinli || TUM;
+  const harfler = izinli || TUM + "0123456789";
+  const kes = (arr, sep) => { let out = [], n = 0; for (const x of arr) { if (n >= hedef) break; out.push(x); n += x.length + 1; } return out.join(sep || " "); };
+  const harfGrup = () => { let g = ""; const n = rnd([3, 4, 4, 5]); for (let i = 0; i < n; i++) g += Math.random() < 0.75 ? rnd([...odak]) : rnd([...harfler]); return g; };
+  const kelimeler = () => {
+    let havuz = IC.kelimeler.filter(w => uygun(w, izinli));
+    const yenililer = yeni ? havuz.filter(w => [...w].some(c => yeni.includes(c))) : havuz;
+    let parcalar = [], n = 0;
+    const secim = shuffle(yenililer.length >= 6 ? yenililer : havuz);
+    for (const w of secim) { if (n > hedef * 0.8) break; parcalar.push(w); n += w.length + 1; }
+    while (n < hedef) { const g = harfGrup(); parcalar.push(g); n += g.length + 1; }
+    parcalar = shuffle(parcalar);
+    if (o.buyuk) parcalar = parcalar.map(w => trUpper(w[0]) + w.slice(1));
+    return kes(parcalar);
+  };
+  if (o.tur === "harf") { const p = []; let n = 0; while (n < hedef) { const g = harfGrup(); p.push(g); n += g.length + 1; } return p.join(" "); }
+  if (o.tur === "kelime") return kelimeler();
+  const filtre = x => uygun(x, izinli) && (!o.icerir || [...o.icerir].some(c => x.includes(c)));
+  if (o.tur === "cumle") {
+    const h = IC.cumleler.filter(filtre);
+    if (h.length < 3) return kelimeler();
+    let out = [], n = 0; while (n < hedef) { for (const c of shuffle(h)) { out.push(c); n += c.length + 1; if (n >= hedef) break; } }
+    return out.join(" ");
+  }
+  if (o.tur === "paragraf") {
+    let h = IC.paragraflar.filter(filtre);
+    if (!h.length) return metin(Object.assign({}, o, { tur: "cumle" }));
+    let out = [], n = 0; while (n < hedef) { for (const p of shuffle(h)) { out.push(p); n += p.length + 1; if (n >= hedef) break; } }
+    let t = out.join(" ");
+    if (t.length > hedef * 1.4) { const i = t.lastIndexOf(". ", Math.floor(hedef * 1.3)); if (i > hedef * 0.6) t = t.slice(0, i + 1); }
+    return t;
+  }
+  return kelimeler();
+}
+
+/* ---------- Yazma motoru ---------- */
+let S = null;
+let ctx = null;
+function bip() {
+  if (!save.ayar.ses) return;
+  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 180; g.gain.value = 0.05; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.07); } catch (e) {}
+}
+function yazBaslat(o) {
+  /* o: {metin, mod:'ders'|'pratik'|'sinav', sure:saniye|null, engelle, klavye, izinli, baslik, cik:fn, bitti:fn(sonuc)} */
+  yazDurdur();
+  S = Object.assign({ pos: 0, durum: [], dogru: 0, yanlis: 0, bas: null, tm: null, err: false, tusIst: {} }, o);
+  const kb = o.klavye;
+  app.innerHTML = '<section class="panel glass">' +
+    '<div class="statbar"><div class="stat"><b id="sWpm">0</b><span>' + (o.mod === "sinav" ? "Net hız (k/dk)" : "Kelime / dakika") + '</span></div>' +
+    '<div class="stat"><b id="sAcc">100%</b><span>Doğruluk</span></div>' +
+    '<div class="stat"><b id="sTime">' + (o.sure ? sureStr(o.sure) : "0:00") + '</b><span>' + (o.sure ? "Kalan süre" : "Süre") + '</span></div>' +
+    '<div class="stat"><b id="sProg">0%</b><span>İlerleme</span></div></div>' +
+    (kb ? '<div class="hint" id="hint"></div>' : '<div class="hint muted">' + (o.mod === "sinav" ? "Sınav modu: ipucu yok, hatalı tuşta durmaz." : "") + "</div>") +
+    '<div class="text" id="text"></div>' + (kb ? kbHTML() : "") +
+    '<div class="btns"><button onclick="yazCik()">← Çık (Esc)</button></div></section>';
+  render();
+  window.addEventListener("keydown", tusBas);
+}
+function yazDurdur() { if (S && S.tm) clearInterval(S.tm); S = null; window.removeEventListener("keydown", tusBas); if (ZS) { clearInterval(ZS.tm); ZS = null; } window.removeEventListener("keydown", zTus); }
+function yazCik() { const c = S && S.cik; yazDurdur(); (c || home)(); }
+const sureStr = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function render() {
+  const t = S.metin; let h = "";
+  for (let k = 0; k < t.length; k++) {
+    const cls = k < S.pos ? (S.durum[k] === 2 ? "bad" : "done") : k === S.pos ? "cur" + (S.err ? " err" : "") : "";
+    h += '<span class="' + cls + '">' + (t[k] === " " ? "&nbsp;" : t[k]) + "</span>";
+  }
+  const el = $("#text"); el.innerHTML = h;
+  const cur = el.querySelector(".cur"); if (cur) el.scrollTop = Math.max(0, cur.offsetTop - el.clientHeight / 3);
+  if (S.klavye) {
+    const nx = t[S.pos], hedef = nx ? keysFor(nx) : [], izin = S.izinli;
+    document.querySelectorAll("#kb .key").forEach(e => {
+      const k = e.dataset.k;
+      e.classList.toggle("next", hedef.includes(k));
+      e.classList.toggle("dim", !!izin && !hedef.includes(k) && !izin.includes(k) && k !== " " && !k.startsWith("Shift"));
+    });
+    if (nx && S.mod !== "sinav") $("#hint").innerHTML = hintFor(nx);
+  }
+  istat();
+}
+function hizHesap() {
+  const sn = S.bas ? (Date.now() - S.bas) / 1000 : 0;
+  const net = S.mod === "sinav" ? Math.max(0, S.dogru - S.yanlis) : S.dogru;
+  return { sn, wpm: sn > 2 ? Math.round((net / 5) / (sn / 60)) : 0 };
+}
+function istat() {
+  if (!S) return;
+  const tot = S.dogru + S.yanlis, acc = tot ? Math.round(S.dogru / tot * 100) : 100, { sn, wpm } = hizHesap();
+  $("#sWpm").textContent = wpm; $("#sAcc").textContent = acc + "%";
+  $("#sTime").textContent = S.sure ? sureStr(Math.max(0, S.sure - sn)) : sureStr(sn);
+  $("#sProg").textContent = Math.round(S.pos / S.metin.length * 100) + "%";
+  if (S.sure && sn >= S.sure) bitir();
+}
+function tusBas(e) {
+  if (!S || !$("#modal").classList.contains("hidden")) return;
+  if (e.key === "Escape") { yazCik(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  e.preventDefault();
+  if (!S.bas) { S.bas = Date.now(); S.tm = setInterval(istat, 250); }
+  const want = S.metin[S.pos], dogru = e.key === want;
+  const ist = S.tusIst[trLower(want)] || (S.tusIst[trLower(want)] = { n: 0, w: 0 }); ist.n++;
+  const tuşEl = keyEl(trLower(e.key));
+  if (tuşEl) { tuşEl.classList.add("press"); setTimeout(() => tuşEl.classList.remove("press"), 110); }
+  if (dogru) { S.dogru++; S.durum[S.pos] = 1; S.pos++; S.err = false; }
+  else { S.yanlis++; ist.w++; bip(); if (S.engelle) S.err = true; else { S.durum[S.pos] = 2; S.pos++; S.err = false; } }
+  if (S.pos >= S.metin.length) { bitir(); return; }
+  render();
+}
+function bitir() {
+  if (!S) return;
+  const tot = S.dogru + S.yanlis, acc = tot ? Math.round(S.dogru / tot * 100) : 100;
+  const { sn, wpm } = hizHesap();
+  const sonuc = { acc, wpm, sn: Math.round(sn), dogru: S.dogru, yanlis: S.yanlis };
+  /* tuş istatistiği */
+  Object.keys(S.tusIst).forEach(k => { const t = save.tus[k] || (save.tus[k] = { n: 0, w: 0 }); t.n += S.tusIst[k].n; t.w += S.tusIst[k].w; });
+  gunEkle();
+  const b = S.bitti; yazDurdur();
+  if (b) b(sonuc);
+  store();
+}
+
+/* ---------- Pencere ---------- */
+function modal(html) { $("#modalBox").innerHTML = html; $("#modal").classList.remove("hidden"); }
+function modalKapat() { $("#modal").classList.add("hidden"); }
+function sonucKutu(s, net) { return '<div class="res"><div><b>' + s.wpm + "</b>" + (net ? "net k/dk" : "k/dk") + "</div><div><b>" + s.acc + "%</b>doğruluk</div><div><b>" + s.sn + " sn</b>süre</div></div>"; }
+
+/* ---------- Gezinme ---------- */
+const SAYFALAR = [["home", "Ana sayfa"], ["dersler", "Dersler"], ["test", "Hız testi"], ["pratik", "Pratik"], ["zabit", "Zabıt provası"], ["ayarlar", "Ayarlar"]];
+let aktif = "home";
+function gezin(ad) { aktif = ad; modalKapat(); yazDurdur(); window[ad](); }
+function nav() {
+  $("#nav").innerHTML = '<div class="logo" onclick="gezin(\'home\')">⌨ 10 Parmak <span>Klavye Öğren</span></div>' +
+    SAYFALAR.map(([k, t]) => '<button class="tab' + (k === aktif ? " on" : "") + '" onclick="gezin(\'' + k + '\')">' + t + "</button>").join("") +
+    '<span class="chip">🔥 ' + streak() + " gün</span>";
+}
+function sayfa(ad, html) { aktif = ad; nav(); app.innerHTML = html; window.scrollTo(0, 0); }
+
+/* ---------- Ana sayfa ---------- */
+function seviyeKapi() { return !save.seviye && !save.atladi; }
+function home() {
+  const ilk = ALL.findIndex(l => !save.done[l.id] && acik(ALL.indexOf(l)));
+  const siradaki = ilk < 0 ? 0 : ilk;
+  let h = '<section class="hero glass panel"><h1>Klavyeye bakmadan yazmayı öğren</h1>';
+  if (seviyeKapi()) {
+    h += '<p class="muted">Önce kısa bir seviye tespiti yapalım. Sonuca göre dersler doğru yerden başlar.</p>' +
+      '<div class="btns"><button class="primary" onclick="seviyeBaslat()">Seviye tespitini başlat</button><button onclick="atla()">Baştan başla</button></div>';
+  } else {
+    const L = ALL[siradaki];
+    h += '<p class="muted">' + (save.seviye ? "Seviyen: <b>" + save.seviye.ad + "</b> (" + save.seviye.wpm + " k/dk). " : "") + "Sıradaki ders: " + L.bolum.baslik + " › " + L.baslik + "</p>" +
+      '<div class="btns"><button class="primary" onclick="dersAc(' + siradaki + ')">Devam et</button><button onclick="seviyeBaslat()">Seviye tespitini tekrarla</button></div>';
+  }
+  h += "</section>";
+  h += '<div class="cards">' +
+    kart("dersler", "Dersler", "Adım adım, sıfırdan başlayarak.") + kart("test", "Hız testi", "Kelime/dakika ve doğruluğunu ölç.") +
+    kart("pratik", "Pratik", "Serbest ve zayıf tuşlara özel çalışma.") + kart("zabit", "Zabıt provası", "Sınav koşullarında deneme.") + "</div>";
+  const bitenSayi = Object.keys(save.done).length;
+  h += '<section class="panel glass"><h2>İlerleme</h2><p class="muted">' + bitenSayi + " / " + ALL.length + " ders tamamlandı • " + streak() + " günlük seri</p>";
+  if (save.gecmis.length) {
+    h += "<table><tr><th>Ne</th><th>Hız</th><th>Doğruluk</th><th>Tarih</th></tr>" +
+      save.gecmis.slice(0, 6).map(g => "<tr><td>" + g.ad + "</td><td>" + g.wpm + " k/dk</td><td>" + g.acc + "%</td><td>" + new Date(g.t).toLocaleDateString("tr-TR") + "</td></tr>").join("") + "</table>";
+  } else h += '<p class="muted">Henüz kayıt yok. İlk dersinle başla.</p>';
+  sayfa("home", h + "</section>");
+}
+function kart(k, t, a) { return '<div class="card glass" onclick="gezin(\'' + k + '\')"><b>' + t + '</b><span class="muted">' + a + "</span></div>"; }
+function atla() { save.atladi = true; store(); gezin("dersler"); }
+
+/* ---------- Dersler ---------- */
+function dersler() {
+  let h = seviyeKapi() ? '<section class="panel glass"><h2>Önce seviye tespiti</h2><p class="muted">Kısa bir testle hangi dersten başlaman gerektiğini bulalım. İstersen atlayıp 1. dersten de başlayabilirsin.</p><div class="btns" style="justify-content:flex-start"><button class="primary" onclick="seviyeBaslat()">Seviye tespitini başlat</button><button onclick="atla()">Baştan başla</button></div></section>' : "";
+  IC.bolumler.forEach(b => {
+    h += '<h2 class="sec">' + b.baslik + "<small>" + (b.aciklama || "") + '</small></h2><div class="list">';
+    ALL.forEach((L, i) => {
+      if (L.bolum !== b) return;
+      const ac = acik(i), d = save.done[L.id], atl = !d && i < baslangic();
+      h += '<div class="row glass' + (ac ? "" : " locked") + (d ? " ok" : "") + '" ' + (ac ? 'onclick="dersAc(' + i + ')"' : "") + ">" +
+        '<div class="no">' + (d ? "✓" : L.no) + '</div><div class="t">' + L.baslik + "<small>" + ({ harf: "Tuş alıştırması", kelime: "Kelimeler", cumle: "Cümleler", paragraf: "Paragraf" }[L.tur] || "") + (L.hedef ? " • hedef " + L.hedef + " k/dk" : "") + "</small></div>" +
+        (L.yeni ? '<div class="keys">' + [...L.yeni].join(" ").toUpperCase() + "</div>" : "") +
+        '<div class="st">' + (d ? d.wpm + " k/dk • %" + d.acc : atl ? "atlandı" : ac ? "" : "🔒") + "</div></div>";
+    });
+    h += "</div>";
+  });
+  sayfa("dersler", h);
+}
+function dersAc(i) {
+  if (!acik(i)) return;
+  const L = ALL[i];
+  sayfa("dersler", '<section class="panel glass" style="text-align:center"><div class="muted">' + L.bolum.baslik + " • Ders " + L.no + "</div><h1>" + L.baslik + "</h1>" +
+    (L.yeni ? '<div class="big" style="letter-spacing:10px;margin:8px 0">' + [...L.yeni].join(" ").toUpperCase() + "</div>" : "") +
+    "<p>" + (L.ipucu || "") + '</p><p class="muted">Parlayan tuşa, belirtilen parmakla bas. Geçmek için en az %' + save.ayar.esik + " doğruluk gerekir.</p>" +
+    '<div class="btns"><button onclick="gezin(\'dersler\')">← Geri</button><button class="primary" onclick="dersBaslat(' + i + ')">Başla</button></div></section>');
+}
+function dersBaslat(i) {
+  const L = ALL[i];
+  yazBaslat({ metin: metin(L), mod: "ders", engelle: save.ayar.hataDur, klavye: save.ayar.klavye, izinli: L.izinli, cik: () => dersAc(i),
+    bitti: s => {
+      const gecti = s.acc >= save.ayar.esik, eski = save.done[L.id];
+      if (gecti) save.done[L.id] = { acc: Math.max(s.acc, eski ? eski.acc : 0), wpm: Math.max(s.wpm, eski ? eski.wpm : 0) };
+      gecmisEkle({ ad: "Ders: " + L.baslik, wpm: s.wpm, acc: s.acc });
+      const sonraki = i + 1 < ALL.length;
+      modal('<div class="big">' + (gecti ? "✓" : "↻") + "</div><h2>" + (gecti ? "Ders tamamlandı" : "Biraz daha deneyelim") + "</h2>" + sonucKutu(s) +
+        (gecti ? "" : '<p class="muted">Geçmek için %' + save.ayar.esik + " doğruluk gerekir. Önce doğru yazmaya odaklan.</p>") +
+        (L.hedef ? '<p class="muted">Hedef hız: ' + L.hedef + " k/dk " + (s.wpm >= L.hedef ? "✓ ulaştın" : "(henüz değil)") + "</p>" : "") +
+        '<div class="btns"><button onclick="modalKapat();dersBaslat(' + i + ')">Tekrar</button>' +
+        (gecti && sonraki ? '<button class="primary" onclick="modalKapat();dersAc(' + (i + 1) + ')">Sonraki ders →</button>' : "") +
+        '<button onclick="gezin(\'dersler\')">Dersler</button></div>');
+    } });
+}
+
+/* ---------- Seviye tespiti ---------- */
+function seviyeBaslat() {
+  sayfa("dersler", '<section class="panel glass" style="text-align:center"><h1>Seviye tespiti</h1><p>Aşağıdaki kısa metni bildiğin kadar hızlı ve doğru yaz. Klavye çizimi gizli olacak. Hatalı tuşta durmaz, süre 90 saniye.</p>' +
+    '<p class="muted">Hiç bilmiyorsan sorun değil: bildiğin kadar yaz ya da baştan başla.</p>' +
+    '<div class="btns"><button onclick="gezin(\'home\')">← Geri</button><button class="primary" onclick="seviyeYaz()">Başla</button></div></section>');
+}
+function seviyeYaz() {
+  yazBaslat({ metin: IC.seviyeMetni, mod: "sinav", sure: 90, engelle: false, klavye: false, cik: () => gezin("home"),
+    bitti: s => {
+      const sv = IC.seviyeler.find(x => s.wpm >= x.wpm && s.acc >= x.acc) || IC.seviyeler[IC.seviyeler.length - 1];
+      save.seviye = { wpm: s.wpm, acc: s.acc, ad: sv.ad, id: sv.id }; save.atladi = false;
+      gecmisEkle({ ad: "Seviye tespiti", wpm: s.wpm, acc: s.acc });
+      const L = ALL[idxOf(sv.id)] || ALL[0];
+      modal("<h2>Seviyen: " + sv.ad + "</h2>" + sonucKutu(s, true) + "<p>Dersler <b>" + L.bolum.baslik + " › " + L.baslik + "</b> noktasından başlıyor. Öncesindeki dersler de açık, istersen tekrar edebilirsin.</p>" +
+        '<div class="btns"><button class="primary" onclick="gezin(\'dersler\')">Derslere git</button></div>');
+    } });
+}
+
+/* ---------- Hız testi ---------- */
+let testSec = { sure: 60, tur: "cumle" };
+function test() {
+  const H = (b, h) => "<label><span>" + b + "</span>" + h + "</label>";
+  sayfa("test", '<section class="panel glass"><h1>Hız testi</h1><p class="muted">Süre dolana kadar yaz. Klavye çizimi görünmez, hatalı tuşta durmaz. Sonuç net hızdır (hatalar düşülür).</p><div class="form">' +
+    H("Süre", segT("testSec.sure", [[30, "30 sn"], [60, "1 dk"], [180, "3 dk"], [300, "5 dk"]], testSec.sure)) +
+    H("Metin türü", segT("testSec.tur", [["kelime", "Kelimeler"], ["cumle", "Cümleler"], ["paragraf", "Paragraf"]], testSec.tur)) +
+    '</div><div class="btns"><button class="primary" onclick="testBaslat()">Başla</button></div></section>');
+}
+function segT(yol, sec, deger) { return '<div class="seg">' + sec.map(([v, t]) => '<button class="' + (v === deger ? "on" : "") + '" onclick="' + yol + '=' + (typeof v === "string" ? "\'" + v + "\'" : v) + ';test()">' + t + "</button>").join("") + "</div>"; }
+function testBaslat() {
+  yazBaslat({ metin: metin({ tur: testSec.tur, uzunluk: Math.max(300, testSec.sure * 8) }), mod: "sinav", sure: testSec.sure, engelle: false, klavye: false, cik: test,
+    bitti: s => { gecmisEkle({ ad: "Hız testi", wpm: s.wpm, acc: s.acc }); sonucModal("Test bitti", s, "testBaslat()", "test"); } });
+}
+function sonucModal(baslik, s, tekrar, don, ek) {
+  modal("<h2>" + baslik + "</h2>" + sonucKutu(s, true) + '<p class="muted">Doğru: ' + s.dogru + " • Yanlış: " + s.yanlis + "</p>" + (ek || "") +
+    '<div class="btns"><button class="primary" onclick="modalKapat();' + tekrar + '">Tekrar</button><button onclick="gezin(\'' + don + '\')">Geri dön</button></div>');
+}
+
+/* ---------- Pratik ---------- */
+let pr = { tur: "kelime", sure: 120, izinli: true, engelle: true, kat: "" };
+function zayifTuslar() {
+  return Object.keys(save.tus).filter(k => save.tus[k].n >= 8 && k !== " " && /[\p{L}\p{N}]/u.test(k))
+    .map(k => ({ k, oran: save.tus[k].w / save.tus[k].n })).filter(x => x.oran > 0.05).sort((a, b) => b.oran - a.oran).slice(0, 5);
+}
+function pratik() {
+  const z = zayifTuslar();
+  const sg = (yol, sec, d) => '<div class="seg">' + sec.map(([v, t]) => '<button class="' + (v === d ? "on" : "") + '" onclick="' + yol + '=' + (typeof v === "string" ? "\'" + v + "\'" : v) + ';pratik()">' + t + "</button>").join("") + "</div>";
+  const H = (b, h) => "<label><span>" + b + "</span>" + h + "</label>";
+  sayfa("pratik", '<section class="panel glass"><h1>Pratik</h1><p class="muted">Serbest çalışma. Öğrendiğin tuşlarla ya da tüm harflerle istediğin kadar yaz.</p><div class="form">' +
+    H("İçerik", sg("pr.tur", [["harf", "Harf grupları"], ["kelime", "Kelimeler"], ["cumle", "Cümleler"], ["paragraf", "Paragraf"]], pr.tur)) +
+    H("Süre", sg("pr.sure", [[60, "1 dk"], [120, "2 dk"], [300, "5 dk"], [0, "Süresiz"]], pr.sure)) +
+    ((IC.pratikKategorileri || []).length ? H("Kategori", sg("pr.kat", [["", "Yok"]].concat(IC.pratikKategorileri.map(c => [c.id, c.ad])), pr.kat)) + (pr.kat ? '<p class="muted">Kategori seçiliyse içerik ve tuş ayarları yok sayılır, o kategorinin metinleri yazılır.</p>' : "") : "") +
+    H("Tuşlar", sg("pr.izinli", [[true, "Öğrendiklerim"], [false, "Tüm harfler"]], pr.izinli)) +
+    H("Hatalı tuşta", sg("pr.engelle", [[true, "Dur"], [false, "Devam et"]], pr.engelle)) +
+    '</div><div class="btns"><button class="primary" onclick="pratikBaslat()">Başla</button></div></section>' +
+    '<section class="panel glass"><h2>Zayıf tuşlarım</h2>' + (z.length
+      ? '<p class="muted">En çok hata yaptığın tuşlar: <b>' + z.map(x => x.k.toUpperCase() + " (%" + Math.round(x.oran * 100) + ")").join(", ") + '</b></p><button class="primary" onclick="zayifBaslat()">Bu tuşlara özel çalış</button>'
+      : '<p class="muted">Biraz daha yazdıkça hata yaptığın tuşlar burada çıkar.</p>') + "</section>");
+}
+function ogrenilenIzin() {
+  let en = baslangic(); ALL.forEach((l, i) => { if (save.done[l.id] && i > en) en = i; });
+  const L = ALL[Math.min(ALL.length - 1, en + (save.done[ALL[en].id] ? 1 : 0))];
+  return L.izinli;
+}
+function pratikBaslat() {
+  const izin = pr.kat ? null : pr.izinli ? ogrenilenIzin() : null, uz = pr.sure ? Math.max(400, pr.sure * 8) : 250;
+  let m;
+  if (pr.kat) { const k = IC.pratikKategorileri.find(c => c.id === pr.kat); m = ""; while (m.length < uz) m += (m ? " " : "") + shuffle(k.metinler).join(" "); m = m.slice(0, uz * 1.3); const i = m.lastIndexOf(". "); if (i > uz * 0.6) m = m.slice(0, i + 1); }
+  else m = metin({ tur: pr.tur, izinli: izin, uzunluk: uz });
+  yazBaslat({ metin: m, mod: "pratik", sure: pr.sure || null, engelle: pr.engelle, klavye: save.ayar.klavye, izinli: izin, cik: pratik,
+    bitti: s => { gecmisEkle({ ad: "Pratik", wpm: s.wpm, acc: s.acc }); sonucModal("Pratik bitti", s, "pratikBaslat()", "pratik"); } });
+}
+function zayifBaslat() {
+  const z = zayifTuslar().map(x => x.k).join("");
+  yazBaslat({ metin: metin({ tur: "harf", yeni: z, izinli: z + "aeilnrkdm", uzunluk: 160 }), mod: "pratik", engelle: true, klavye: save.ayar.klavye, cik: pratik,
+    bitti: s => { gecmisEkle({ ad: "Zayıf tuş pratiği", wpm: s.wpm, acc: s.acc }); sonucModal("Bitti", s, "zayifBaslat()", "pratik"); } });
+}
+
+/* ---------- Zabıt kâtipliği provası ---------- */
+let zSure = null, ZS = null;
+function zabit() {
+  const Z = IC.zabit, sure = zSure || save.ayar.zabitSure, B = Z.bilgi || {};
+  const gecmis = save.gecmis.filter(g => g.ad.startsWith("Zabıt")).slice(0, 5);
+  const liste = a => (a || []).map(x => "<li>" + x + "</li>").join("");
+  sayfa("zabit", '<section class="panel glass"><h1>Zabıt kâtipliği sınav provası</h1><p class="muted">Sınav koşullarında deneme: önünde küçük harfli bir metin var, sen onu aşağıya yazarsın. Klavye çizimi yok, süre var, geri silebilirsin. Değerlendirme kelime bazlıdır.</p>' +
+    '<div class="form"><label><span>Süre</span><div class="seg">' + [3, 5, 10].map(d => '<button class="' + (d === sure ? "on" : "") + '" onclick="zSure=' + d + ';zabit()">' + d + " dk</button>").join("") + "</div></label></div>" +
+    (B.uyari ? '<p class="muted" style="margin-top:12px">' + B.uyari + "</p>" : "") + "</section>" +
+    '<div class="list">' + Z.provalar.map((p, i) => '<div class="row glass" onclick="zabitBaslat(' + i + ')"><div class="no">' + (i + 1) + '</div><div class="t">' + p.baslik + "<small>~" + p.metinler.reduce((n, m) => n + Z.metinler[m].split(" ").length, 0) + " kelime</small></div><div class=\"st\">Başla →</div></div>").join("") + "</div>" +
+    (gecmis.length ? '<section class="panel glass" style="margin-top:16px"><h2>Son denemeler</h2><table><tr><th>Prova</th><th>Net hız</th><th>Doğruluk</th><th>Tarih</th></tr>' + gecmis.map(g => "<tr><td>" + g.ad + "</td><td>" + g.wpm + " k/dk</td><td>" + g.acc + "%</td><td>" + new Date(g.t).toLocaleDateString("tr-TR") + "</td></tr>").join("") + "</table></section>" : "") +
+    (B.kurallar ? '<section class="panel glass" style="margin-top:16px"><h2>Sınav kuralları</h2><ul class="muted">' + liste(B.kurallar) + "</ul>" +
+      (B.belirsiz ? '<h2 style="margin-top:14px">Belirsiz noktalar</h2><ul class="muted">' + liste(B.belirsiz) + "</ul>" : "") +
+      (B.kaynaklar ? '<h2 style="margin-top:14px">Kaynaklar</h2><ul class="muted">' + B.kaynaklar.map(k => '<li><a style="color:var(--accent)" target="_blank" rel="noopener" href="' + k.url + '">' + k.baslik + "</a> (" + k.guvenilirlik + ")</li>").join("") + "</ul>" : "") + "</section>" : ""));
+}
+function zabitBaslat(i) {
+  const Z = IC.zabit, P = Z.provalar[i], sure = (zSure || save.ayar.zabitSure) * 60;
+  const m = P.metinler.map(x => Z.metinler[x]).join(" ");
+  yazDurdur();
+  ZS = { metin: m, kelimeler: m.split(" "), typed: "", bas: null, sure, i, baslik: P.baslik, tm: null };
+  app.innerHTML = '<section class="panel glass"><div class="statbar"><div class="stat"><b id="zKalan">' + sureStr(sure) + '</b><span>Kalan süre</span></div>' +
+    '<div class="stat"><b id="zKel">0</b><span>Yazılan kelime</span></div><div class="stat"><b id="zTop">' + ZS.kelimeler.length + '</b><span>Metindeki kelime</span></div></div>' +
+    '<p class="muted" style="text-align:center">Aşağıdaki metni olduğu gibi yaz (küçük harf, noktalama yok). Yazmaya başlayınca süre işler.</p>' +
+    '<div class="text" id="zRef"></div><div class="text" id="zYaz" style="min-height:90px;color:var(--text)"></div>' +
+    '<div class="btns"><button onclick="yazCikZ()">← Çık (Esc)</button></div></section>';
+  zCiz(); window.addEventListener("keydown", zTus);
+}
+function yazCikZ() { yazDurdur(); zabit(); }
+function zCiz() {
+  const cur = ZS.typed.split(" ").length - 1;
+  $("#zRef").innerHTML = ZS.kelimeler.map((w, i) => '<span class="' + (i < cur ? "done" : i === cur ? "cur" : "") + '">' + w + "</span>").join(" ");
+  const el = $("#zRef"), c = el.querySelector(".cur"); if (c) el.scrollTop = Math.max(0, c.offsetTop - el.clientHeight / 3);
+  $("#zYaz").innerHTML = ZS.typed.replace(/ /g, "&nbsp;").replace(/</g, "&lt;") + '<span style="opacity:.6">▏</span>';
+  const yz = $("#zYaz"); yz.scrollTop = yz.scrollHeight;
+  $("#zKel").textContent = ZS.typed.split(" ").filter(w => w).length;
+  const sn = ZS.bas ? (Date.now() - ZS.bas) / 1000 : 0; $("#zKalan").textContent = sureStr(Math.max(0, ZS.sure - sn));
+  if (ZS.bas && sn >= ZS.sure) zBitir(true);
+}
+function zTus(e) {
+  if (!ZS || !$("#modal").classList.contains("hidden")) return;
+  if (e.key === "Escape") { yazCikZ(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Backspace") { e.preventDefault(); ZS.typed = ZS.typed.slice(0, -1); zCiz(); return; }
+  if (e.key.length !== 1) return;
+  e.preventDefault();
+  if (!ZS.bas) { ZS.bas = Date.now(); ZS.tm = setInterval(zCiz, 500); }
+  ZS.typed += e.key; zCiz();
+  if (ZS && ZS.typed.length >= ZS.metin.length) zBitir(false);
+}
+/* Kelime bazlı değerlendirme (resmî formül belgede yok, bu yaklaşık bir hesaptır) */
+function zabitDegerlendir(T, typed, sureBitti) {
+  const bosluk = (typed.match(/ {2,}/g) || []).length;
+  let U = typed.split(" ").filter(w => w);
+  if (sureBitti && U.length && !typed.endsWith(" ")) { const son = U[U.length - 1]; if (T.some(w => w.startsWith(son) && w !== son)) U.pop(); }
+  const n = U.length, m = T.length, D = [];
+  for (let i = 0; i <= n; i++) { D.push([]); for (let j = 0; j <= m; j++) {
+    if (i === 0 && j === 0) { D[i][j] = { c: 0, ma: 0, su: 0, ins: 0, de: 0 }; continue; }
+    const aday = [];
+    if (i && j) { const p = D[i - 1][j - 1], es = U[i - 1] === T[j - 1]; aday.push({ c: p.c + (es ? 0 : 1), ma: p.ma + (es ? 1 : 0), su: p.su + (es ? 0 : 1), ins: p.ins, de: p.de }); }
+    if (i) { const p = D[i - 1][j]; aday.push({ c: p.c + 1, ma: p.ma, su: p.su, ins: p.ins + 1, de: p.de }); }
+    if (j) { const p = D[i][j - 1]; aday.push({ c: p.c + 1, ma: p.ma, su: p.su, ins: p.ins, de: p.de + 1 }); }
+    D[i][j] = aday.sort((x, y) => x.c - y.c || y.ma - x.ma)[0];
+  } }
+  let en = D[n][0]; for (let j = 1; j <= m; j++) if (D[n][j].c < en.c || (D[n][j].c === en.c && D[n][j].ma > en.ma)) en = D[n][j];
+  const yanlis = en.su + en.ins, oran = n ? yanlis / n : 0;
+  return { dogru: en.ma, yanlis, atlanan: en.de, bosluk, net: Math.max(0, en.ma - bosluk), basarisiz: en.de >= 22 || oran > 0.25, oran };
+}
+function zBitir(sureBitti) {
+  const z = ZS; if (!z) return;
+  const sn = Math.min(z.sure, (Date.now() - z.bas) / 1000), r = zabitDegerlendir(z.kelimeler, z.typed, sureBitti);
+  const kdk = Math.round(r.net / (Math.max(sn, 1) / 60)), acc = Math.round(100 * r.dogru / Math.max(1, r.dogru + r.yanlis + r.atlanan));
+  yazDurdur(); gunEkle(); gecmisEkle({ ad: "Zabıt: " + z.baslik, wpm: kdk, acc }); store();
+  const Z = IC.zabit, oner = Z.hedefNetOnerilen ? Math.round(Z.hedefNetOnerilen * z.sure / 60) : 0;
+  modal("<h2>" + (r.basarisiz ? "Bu denemede sınır aşıldı" : "Prova bitti") + '</h2><div class="res"><div><b>' + r.net + "</b>net kelime</div><div><b>" + kdk + "</b>kelime/dk</div><div><b>%" + acc + "</b>doğruluk</div></div>" +
+    '<p class="muted">Doğru kelime: ' + r.dogru + " • Hatalı: " + r.yanlis + " • Atlanan: " + r.atlanan + " • Fazla boşluk: " + r.bosluk + "</p>" +
+    (r.basarisiz ? '<p class="muted">Sınav kuralına göre 22 veya daha fazla kelime atlamak ya da hatalı kelime oranının %25\'i aşması başarısızlık sayılır.</p>' : "") +
+    (oner ? '<p class="muted">Resmî olmayan öneri: ' + (z.sure / 60) + " dakikada " + oner + " net kelime (" + (r.net >= oner ? "ulaştın ✓" : "henüz değil") + "). Gerçek sınavın asgari değeri belgede yok.</p>" : "") +
+    '<div class="btns"><button class="primary" onclick="modalKapat();zabitBaslat(' + z.i + ')">Tekrar</button><button onclick="gezin(\'zabit\')">Geri dön</button></div>');
+}
+
+/* ---------- Ayarlar ---------- */
+function ayarlar() {
+  const A = save.ayar, tg = (k, ad, a) => "<label><span>" + ad + (a ? "<small>" + a + "</small>" : "") + '</span><input type="checkbox" ' + (A[k] ? "checked" : "") + ' onchange="ayarYaz(\'' + k + '\',this.checked)"></label>';
+  sayfa("ayarlar", '<section class="panel glass"><h1>Ayarlar</h1><div class="form">' +
+    tg("klavye", "Klavye çizimini göster", "Derslerde ve pratikte parmak yerleşimi") + tg("hataDur", "Hatalı tuşta dur", "Doğru tuşa basana kadar ilerleme") + tg("ses", "Hata sesi") +
+    '<label><span>Geçme doğruluğu<small>Dersi geçmek için gereken en düşük yüzde</small></span><select onchange="ayarYaz(\'esik\',+this.value)">' + [80, 85, 90, 95].map(v => '<option ' + (A.esik === v ? "selected" : "") + ' value="' + v + '">%' + v + "</option>").join("") + "</select></label>" +
+    '<label><span>Yazı boyutu</span><select onchange="ayarYaz(\'boyut\',this.value)">' + ["küçük", "orta", "büyük"].map(v => "<option " + (A.boyut === v ? "selected" : "") + ">" + v + "</option>").join("") + "</select></label>" +
+    '</div></section><section class="panel glass"><h2>Hesap ve yedek</h2>' +
+    '<p class="muted">İlerlemen her zaman bu tarayıcıda saklanır. İstersen Google hesabınla Drive\'a otomatik yedekleyebilirsin: farklı bilgisayardan girince kaldığın yerden devam edersin. Drive\'da sadece bu site için ayrılmış gizli bir alan kullanılır, diğer dosyalarına erişmez.</p>' +
+    '<div class="form"><label><span>Google istemci kodu<small>Bir kerelik kurulum, rehberde anlatılacak</small></span><input type="text" id="cid" value="' + (A.driveClientId || "").replace(/"/g, "") + '" onchange="ayarYaz(\'driveClientId\',this.value.trim())" size="26"></label></div>' +
+    '<p id="driveDurum" class="muted">' + Drive.durum + '</p><div class="btns"><button class="primary" onclick="Drive.baglan()">Google Drive\'a bağlan</button><button onclick="Drive.yukle(true)">Şimdi kaydet</button></div>' +
+    '<h2 style="margin-top:22px">Dosya yedeği</h2><p class="muted">Drive bağlamadan da ilerlemeni bir dosya olarak indirip başka yerde yükleyebilirsin.</p>' +
+    '<div class="btns"><button onclick="disaAktar()">İlerlemeyi indir</button><button onclick="$(\'#dosya\').click()">Dosyadan yükle</button><input type="file" id="dosya" accept=".json" class="hidden" onchange="iceAktar(this.files[0])"></div></section>' +
+    '<section class="panel glass"><h2>İlerlemeyi sıfırla</h2><p class="muted">Bu tarayıcıdaki tüm ders ve test kayıtları silinir.</p><button onclick="sifirla()">Her şeyi sıfırla</button></section>');
+}
+function ayarYaz(k, v) { save.ayar[k] = v; store(); }
+function sifirla() {
+  modal('<h2>Emin misin?</h2><p class="muted">Tüm ilerleme silinecek. Geri alınamaz.</p><div class="btns"><button onclick="modalKapat()">Vazgeç</button><button class="primary" onclick="const c=save.ayar.driveClientId;save=bos();save.ayar.driveClientId=c;store();modalKapat();gezin(\'home\')">Evet, sıfırla</button></div>');
+}
+function disaAktar() {
+  const b = new Blob([JSON.stringify(save)], { type: "application/json" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = "ilerleme.json"; a.click(); URL.revokeObjectURL(a.href);
+}
+function birlestir(uzak) {
+  if (!uzak || !uzak.done) return;
+  const gunler = new Set([...(save.days || []), ...(uzak.days || [])]), cid = save.ayar.driveClientId;
+  if ((uzak.updated || 0) > (save.updated || 0)) { save = Object.assign(bos(), uzak); save.ayar = Object.assign({}, VARSAYILAN_AYAR, uzak.ayar); save.ayar.driveClientId = cid || save.ayar.driveClientId; }
+  save.days = [...gunler].sort();
+}
+function iceAktar(f) {
+  if (!f) return; const r = new FileReader();
+  r.onload = () => { try { const u = JSON.parse(r.result); u.updated = Date.now() + 1; birlestir(u); store(); gezin("ayarlar"); } catch (e) { alert("Dosya okunamadı."); } };
+  r.readAsText(f);
+}
+
+/* ---------- Google Drive ---------- */
+const Drive = {
+  tok: null, fid: null, durum: "Bağlı değil.",
+  yaz(t) { this.durum = t; const e = $("#driveDurum"); if (e) e.textContent = t; },
+  gis(cb) {
+    if (window.google && google.accounts && google.accounts.oauth2) return cb();
+    const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.onload = cb;
+    s.onerror = () => this.yaz("Google bağlantı kodu yüklenemedi. İnternet bağlantını kontrol et."); document.head.appendChild(s);
+  },
+  baglan() {
+    const id = (save.ayar.driveClientId || "").trim();
+    if (!id) return this.yaz("Önce Google istemci kodunu yukarıya yaz. (Rehber: Drive kurulumu)");
+    if (location.protocol === "file:") return this.yaz("Google girişi için sitenin internette yayınlanmış olması gerekir; bilgisayardaki dosyadan açıldığında çalışmaz.");
+    this.yaz("Bağlanılıyor…");
+    this.gis(() => {
+      const c = google.accounts.oauth2.initTokenClient({ client_id: id, scope: "https://www.googleapis.com/auth/drive.appdata",
+        callback: r => { if (r.error) return this.yaz("Bağlanamadı: " + r.error); this.tok = r.access_token; this.senkron(); } });
+      c.requestAccessToken();
+    });
+  },
+  async api(url, opt) {
+    const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + this.tok }, opt && opt.headers) }));
+    if (!r.ok) throw new Error("HTTP " + r.status); return r;
+  },
+  async senkron() {
+    try {
+      const l = await (await this.api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27ilerleme.json%27&fields=files(id)")).json();
+      if (l.files.length) {
+        this.fid = l.files[0].id;
+        const uzak = await (await this.api("https://www.googleapis.com/drive/v3/files/" + this.fid + "?alt=media")).json();
+        birlestir(uzak);
+      }
+      await this.yukle(); this.yaz("Drive'a bağlı ✓ Değişiklikler otomatik kaydedilir.");
+    } catch (e) { this.yaz("Senkron hatası: " + e.message); }
+  },
+  async yukle(elle) {
+    if (!this.tok) { if (elle) this.yaz("Önce Drive'a bağlan."); return; }
+    try {
+      const body = JSON.stringify(save);
+      if (this.fid) await this.api("https://www.googleapis.com/upload/drive/v3/files/" + this.fid + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "application/json" }, body });
+      else {
+        const b = "yedek" + Date.now();
+        const r = await this.api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b },
+          body: "--" + b + '\r\nContent-Type: application/json\r\n\r\n{"name":"ilerleme.json","parents":["appDataFolder"]}\r\n--' + b + "\r\nContent-Type: application/json\r\n\r\n" + body + "\r\n--" + b + "--" });
+        this.fid = (await r.json()).id;
+      }
+      this.yaz("Drive'a kaydedildi ✓ " + new Date().toLocaleTimeString("tr-TR"));
+    } catch (e) { this.yaz("Kaydedilemedi: " + e.message + (String(e.message).includes("401") ? " (bağlantı süresi doldu, yeniden bağlan)" : "")); if (String(e.message).includes("401")) this.tok = null; }
+  }
+};
+
+/* ---------- Başlat ---------- */
+uygulaAyar();
+home();

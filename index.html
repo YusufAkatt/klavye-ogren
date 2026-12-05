@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 Parmak Klavye Öğren</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="wrap">
+  <nav class="top glass" id="nav"></nav>
+  <main id="app"></main>
+  <footer>Ücretsiz • İlerlemen bu tarayıcıda saklanır, istersen Google Drive'a da yedeklenir</footer>
+</div>
+<div class="modal hidden" id="modal"><div class="box glass" id="modalBox"></div></div>
+<!-- İçerik: icerik.js varsa o kullanılır, yoksa dersler.js -->
+<script src="icerik.js" onerror="void 0"></script>
+<script>if(!window.ICERIK){document.write('<script src="dersler.js"><\/script>')}</script>
+<script src="uygulama.js"></script>
+</body>
+</html>
