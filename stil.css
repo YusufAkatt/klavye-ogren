@@ -125,3 +125,24 @@ nav button.tab{padding:8px 9px!important;font-size:.92rem}
 .el-etiket text{fill:#10162a;font:600 13px "Segoe UI",Roboto,sans-serif;text-anchor:middle}
 @media (max-width:600px){.eller{max-width:100%;margin-top:4px}}
 @media (prefers-reduced-motion:reduce){.el-p.on{animation:none}}
+/* rekor yarışı, hedef imleci, tekrar izleme, metronom (kayit.js) */
+.text .ghost{box-shadow:inset 0 -3px 0 rgba(255,214,140,.9)}
+.text .pace{box-shadow:inset 3px 0 0 rgba(140,190,255,.95)}
+.text .ghost.pace{box-shadow:inset 0 -3px 0 rgba(255,214,140,.9),inset 3px 0 0 rgba(140,190,255,.95)}
+.kyBar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:.85rem}
+.kyMet{display:flex;align-items:center;gap:6px}
+.kyMet button{padding:3px 10px;border-radius:10px;font-size:.82rem}
+.kyMet button.on{background:rgba(169,232,196,.18);border-color:rgba(169,232,196,.4)}
+.kyRek{font-size:.85rem;color:var(--muted)}
+.kyOn{color:var(--ok)}.kyGeri{color:#ffd68c}
+.kyPaceOrn{border-left:3px solid rgba(140,190,255,.95);padding-left:4px;color:var(--text)}
+.text .kyDur,.kyDurOrn{text-decoration:underline;text-decoration-color:#ffb35c;text-decoration-thickness:3px;text-underline-offset:4px}
+.text .kyHata{color:var(--bad)}.kyHataOrn{color:var(--bad)}
+.kyOyn{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.kyOyn input[type=range]{flex:1;min-width:140px;accent-color:#cfdcff}
+.kyListe{margin:6px 0 12px 22px;line-height:1.8}
+.anMerd{display:flex;align-items:flex-end;gap:4px;height:80px;margin:10px 0}
+.anMerd div{flex:1;max-width:34px;border-radius:6px 6px 2px 2px;position:relative;display:flex;align-items:flex-end;justify-content:center}
+.anMerd div.ok{background:rgba(169,232,196,.35)}.anMerd div.no{background:rgba(255,154,168,.28)}
+.anMerd span{font-size:.65rem;color:var(--muted);transform:translateY(14px)}
+.anSay{font-size:4rem;font-weight:600;text-align:center;margin:10px 0}
