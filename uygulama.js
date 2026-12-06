@@ -460,7 +460,7 @@ function pratik() {
     H("Kör mod", sg("pr.kor", [[false, "Kapalı"], [true, "Açık"]], pr.kor), "Klavye çizimi ve parmak ipucu gizlenir") +
     '</div><div class="btns"><button class="primary" onclick="pratikBaslat()">Başla (Enter)</button></div></section>' +
     '<section class="panel glass"><h2>Zayıf tuşlarım</h2>' + (z.length
-      ? '<p class="muted">En çok hata yaptığın tuşlar: <b>' + z.map(x => x.k.toUpperCase() + " (%" + Math.round(x.oran * 100) + ")").join(", ") + '</b></p><button class="primary" onclick="zayifBaslat()">Bu tuşlara özel çalış</button>'
+      ? '<p class="muted">En çok hata yaptığın tuşlar: <b>' + z.map(x => x.k.toUpperCase() + " (%" + Math.round(x.oran * 100) + ")").join(", ") + '</b></p><div class="btns" style="justify-content:flex-start"><button class="primary" onclick="zayifBaslat()">Bu tuşlara özel çalış</button>' + (window.zayifCumleBaslat ? '<button onclick="zayifCumleBaslat()">Zayıf harflerden cümleler</button>' : "") + "</div>"
       : '<p class="muted">Biraz daha yazdıkça hata yaptığın tuşlar burada çıkar.</p>') + "</section>" +
     (window.AN ? AN.html() : "") + (window.KY ? KY.rekorlarHTML() : ""));
 }
