@@ -1,0 +1,69 @@
+/* Tema (koyu/açık), imleç stili, günlük hedef ve tutarlılık. Ayarlar: ozellikler.js */
+
+/* ---------- Açık tema: aynı buzlu cam, açık zemin ---------- */
+html[data-tema="acik"]{
+  --glass:rgba(255,255,255,.55);
+  --glass2:rgba(255,255,255,.78);
+  --border:rgba(30,40,70,.12);
+  --text:#1b2238;
+  --muted:rgba(27,34,56,.6);
+  --ok:#18865a;
+  --bad:#d23a55;
+  --accent:#3b55b5;
+}
+html[data-tema="acik"] body{background:#e9edf6}
+html[data-tema="acik"] .bg{background:linear-gradient(160deg,#eef1f8,#e3e8f5 60%,#e6f0f2)}
+html[data-tema="acik"] .blob{opacity:.5}
+html[data-tema="acik"] .b1{background:#b9c8f3}
+html[data-tema="acik"] .b2{background:#cfc6f2}
+html[data-tema="acik"] .b3{background:#b6e0e4}
+html[data-tema="acik"] .glass{box-shadow:0 8px 32px rgba(40,50,90,.10),inset 0 1px 0 rgba(255,255,255,.7)}
+html[data-tema="acik"] button:hover{background:#fff}
+html[data-tema="acik"] button.primary{background:#1f2a4a;color:#fff}
+html[data-tema="acik"] button.primary:hover{background:#2a3860}
+html[data-tema="acik"] .seg button.on{background:#1f2a4a;color:#fff}
+html[data-tema="acik"] .text{background:rgba(255,255,255,.6)}
+html[data-tema="acik"] .text .bad{background:rgba(210,58,85,.12)}
+html[data-tema="acik"] .text .cur{background:rgba(31,42,74,.18);color:#000}
+html[data-tema="acik"] .text .cur.err{background:rgba(210,58,85,.35)}
+html[data-tema="acik"] .kb{background:rgba(255,255,255,.4)}
+html[data-tema="acik"] .key{border-color:rgba(30,40,70,.14)}
+html[data-tema="acik"] .key.next{background:#1f2a4a;color:#fff;box-shadow:0 0 16px 3px rgba(59,85,181,.35)}
+html[data-tema="acik"] .key.press{background:rgba(31,42,74,.3)}
+html[data-tema="acik"] .key.wrong{background:rgba(210,58,85,.8)}
+html[data-tema="acik"] .modal{background:rgba(200,208,228,.5)}
+html[data-tema="acik"] .modal .box{background:rgba(250,251,255,.85)}
+html[data-tema="acik"] select,html[data-tema="acik"] input[type=text]{background:rgba(255,255,255,.7)}
+html[data-tema="acik"] input[type=checkbox]{accent-color:#3b55b5}
+html[data-tema="acik"] svg path[stroke="#cfdcff"]{stroke:#3b55b5}
+html[data-tema="acik"] svg path[fill="#cfdcff"]{fill:#3b55b5}
+html[data-tema="acik"] svg circle[fill="#cfdcff"]{fill:#3b55b5}
+html[data-tema="acik"] svg path[stroke="#a9e8c4"]{stroke:#18865a}
+html[data-tema="acik"] svg path[fill="#a9e8c4"]{fill:#18865a}
+html[data-tema="acik"] svg circle[fill="#a9e8c4"]{fill:#18865a}
+/* Oyun sahaları açık temada da koyu kalır: oyun içi renkler koyu zemine göre */
+html[data-tema="acik"] #oyunAlan{--text:#eef1f8;--muted:rgba(238,241,248,.66);--glass2:rgba(255,255,255,.11);--ok:#a9e8c4;--bad:#ff9aa8;--accent:#cfdcff;--border:rgba(255,255,255,.14);color:var(--text);background:#151b2e;border-radius:16px;padding:10px}
+
+/* ---------- İmleç stili ---------- */
+html[data-imlec="cizgi"] .text .cur{background:none!important;box-shadow:inset 2px 0 0 var(--text);border-radius:0;color:var(--text)}
+html[data-imlec="cizgi"] .text .cur.err{box-shadow:inset 2px 0 0 var(--bad);background:rgba(255,154,168,.18)!important}
+html[data-imlec="alt"] .text .cur{background:none!important;box-shadow:inset 0 -3px 0 var(--text);border-radius:0;color:var(--text)}
+html[data-imlec="alt"] .text .cur.err{box-shadow:inset 0 -3px 0 var(--bad)}
+html[data-imlec="cerceve"] .text .cur{background:none!important;box-shadow:inset 0 0 0 1.5px var(--text);color:var(--text)}
+html[data-imlec="cerceve"] .text .cur.err{box-shadow:inset 0 0 0 1.5px var(--bad)}
+html[data-imlec-yanip="1"] .text .cur:not(.err){animation:imlecYanip 1s step-end infinite}
+@keyframes imlecYanip{50%{box-shadow:none;background:none}}
+
+/* ---------- Günlük hedef ---------- */
+.gunluk{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.gunluk .halka{flex:none;width:92px;height:92px;position:relative}
+.gunluk .halka svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gunluk .halka b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.15rem;font-weight:600;line-height:1.1}
+.gunluk .halka b small{font-size:.7rem;color:var(--muted);font-weight:400}
+.gunluk .bilgi{flex:1;min-width:180px}
+.gunluk .bilgi p{margin:2px 0}
+.hafta{display:flex;gap:6px;align-items:flex-end;height:64px;margin-top:8px}
+.hafta div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.7rem;color:var(--muted);height:100%;justify-content:flex-end}
+.hafta i{display:block;width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:var(--glass2);min-height:3px}
+.hafta i.tam{background:var(--ok);opacity:.75}
+.hafta i.yarim{background:var(--accent);opacity:.55}
