@@ -168,7 +168,7 @@ function yazBaslat(o) {
     '<div class="stat"><b id="sTime">' + (o.sure ? sureStr(o.sure) : "0:00") + '</b><span>' + (o.sure ? "Kalan süre" : "Süre") + '</span></div>' +
     '<div class="stat"><b id="sProg">0%</b><span>İlerleme</span></div></div>' +
     (kb ? '<div class="hint" id="hint"></div>' : '<div class="hint muted">' + (o.mod === "sinav" ? "Sınav modu: ipucu yok, hatalı tuşta durmaz." : o.kor ? "Kör mod: klavye çizimi gizli." : "") + (o.hatasiz ? " Hatasız mod: ilk hatada deneme biter." : "") + "</div>") +
-    '<div class="text" id="text"></div>' + (kb ? kbHTML() + (save.ayar.eller !== false && window.ellerHTML ? ellerHTML() : "") : "") +
+    '<div class="text" id="text"></div>' + (o.kaynak ? '<p class="muted kaynak" style="text-align:right;margin:6px 4px 0;font-style:italic">— ' + String(o.kaynak).replace(/</g, "&lt;") + "</p>" : "") + (kb ? kbHTML() + (save.ayar.eller !== false && window.ellerHTML ? ellerHTML() : "") : "") +
     '<div class="btns"><button onclick="yazCik()">← Çık (Esc)</button><button onclick="if(sonBaslat)sonBaslat()">↻ Yeniden başla (Tab)</button></div></section>';
   render();
   window.addEventListener("keydown", tusBas);
@@ -426,7 +426,7 @@ function sonucModal(baslik, s, tekrar, don, ek) {
 }
 
 /* ---------- Pratik ---------- */
-let pr = { tur: "kelime", hedef: "sure", sure: 60, kelime: 25, izinli: true, hata: "dur", kor: false, sayi: false, kat: "" };
+let pr = { tur: "kelime", hedef: "sure", sure: 60, kelime: 25, izinli: true, hata: "dur", kor: false, sayi: false, kat: "", alTur: "", alUz: "orta" };
 function zayifTuslar() {
   return Object.keys(save.tus).filter(k => save.tus[k].n >= 8 && k !== " " && /[\p{L}\p{N}]/u.test(k))
     .map(k => ({ k, oran: save.tus[k].w / save.tus[k].n })).filter(x => x.oran > 0.05).sort((a, b) => b.oran - a.oran).slice(0, 5);
@@ -435,15 +435,17 @@ function pratik() {
   const z = zayifTuslar();
   const sg = (yol, sec, d) => '<div class="seg">' + sec.map(([v, t]) => '<button class="' + (v === d ? "on" : "") + '" onclick="' + yol + '=' + (typeof v === "string" ? "\'" + v + "\'" : v) + ';pratik()">' + t + "</button>").join("") + "</div>";
   const H = (b, h, a) => "<label><span>" + b + (a ? "<small>" + a + "</small>" : "") + "</span>" + h + "</label>";
-  const kats = IC.pratikKategorileri || [], ozel = pr.tur === "ozel";
+  const kats = IC.pratikKategorileri || [], ozel = pr.tur === "ozel", alinti = pr.tur === "alinti" && !!window.ALINTILAR;
   const sureSec = [[15, "15 sn"], [30, "30 sn"], [60, "1 dk"], [120, "2 dk"], [300, "5 dk"], [0, "Bitene kadar"]];
-  const uretilen = !ozel && !pr.kat;
+  const uretilen = !ozel && !alinti && !pr.kat;
   sayfa("pratik", '<section class="panel glass"><h1>Pratik</h1><p class="muted">Serbest çalışma. İçeriği, hedefi ve zorluğu sen seç.</p><div class="form">' +
-    H("İçerik", sg("pr.tur", [["harf", "Harf grupları"], ["kelime", "Kelimeler"], ["cumle", "Cümleler"], ["paragraf", "Paragraf"], ["ozel", "Kendi metnim"]], pr.tur)) +
+    H("İçerik", sg("pr.tur", [["harf", "Harf grupları"], ["kelime", "Kelimeler"], ["cumle", "Cümleler"], ["paragraf", "Paragraf"]].concat(window.ALINTILAR ? [["alinti", "Kitap ve alıntılar"]] : []).concat([["ozel", "Kendi metnim"]]), pr.tur)) +
     (ozel ? '<div style="padding:6px 0"><textarea id="ozelMetin" rows="5" placeholder="Çalışmak istediğin metni buraya yapıştır (en çok 3000 karakter). Büyük harfler küçültülür, noktalama işaretleri otomatik çıkarılır." style="width:100%;font:inherit;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:12px;padding:10px" oninput="save.ozelMetin=this.value.slice(0,3000)" onchange="store()">' + (save.ozelMetin || "").replace(/</g, "&lt;") + "</textarea></div>" : "") +
-    (kats.length && !ozel ? H("Kategori", sg("pr.kat", [["", "Yok"]].concat(kats.map(c => [c.id, c.ad])), pr.kat), "Seçilirse içerik türü yok sayılır") : "") +
-    H("Hedef", sg("pr.hedef", [["sure", "Süre"], ["kelime", "Kelime sayısı"]], pr.hedef)) +
-    (pr.hedef === "sure" ? H("Süre", sg("pr.sure", sureSec, pr.sure)) : H("Kelime", sg("pr.kelime", [[25, "25 kelime"], [50, "50 kelime"]], pr.kelime))) +
+    (alinti ? H("Tür", sg("pr.alTur", ALINTILAR.turler.map(t => [t.id, t.ad]), pr.alTur), "Telifsiz klasikler, atasözleri, deyimler; kaynağı metnin altında") +
+      H("Uzunluk", sg("pr.alUz", [["kisa", "Kısa"], ["orta", "Orta"], ["uzun", "Uzun"]], pr.alUz), "Metin bitince deneme biter") : "") +
+    (kats.length && !ozel && !alinti ? H("Kategori", sg("pr.kat", [["", "Yok"]].concat(kats.map(c => [c.id, c.ad])), pr.kat), "Seçilirse içerik türü yok sayılır") : "") +
+    (alinti ? "" : H("Hedef", sg("pr.hedef", [["sure", "Süre"], ["kelime", "Kelime sayısı"]], pr.hedef)) +
+    (pr.hedef === "sure" ? H("Süre", sg("pr.sure", sureSec, pr.sure)) : H("Kelime", sg("pr.kelime", [[25, "25 kelime"], [50, "50 kelime"]], pr.kelime)))) +
     (uretilen ? H("Tuşlar", sg("pr.izinli", [[true, "Öğrendiklerim"], [false, "Tüm harfler"]], pr.izinli)) : "") +
     (uretilen ? H("Sayı ekle", sg("pr.sayi", [[false, "Kapalı"], [true, "Açık"]], pr.sayi), "Kelimelerin arasına sayılar karışır") : "") +
     H("Hata olursa", sg("pr.hata", [["devam", "Devam et"], ["dur", "Doğrusuna kadar dur"], ["hatasiz", "Hatasız (ilk hatada biter)"]], pr.hata)) +
@@ -465,6 +467,7 @@ function zenginlestir(m, sayi) {
 }
 function pratikBaslat() {
   sonBaslat = pratikBaslat;
+  if (pr.tur === "alinti" && window.ALINTILAR) return alintiBaslat();
   const ozel = pr.tur === "ozel", kelimeMod = pr.hedef === "kelime";
   const izin = (pr.kat || ozel) ? null : pr.izinli ? ogrenilenIzin() : null;
   const uz = kelimeMod ? pr.kelime * 9 : (pr.sure ? Math.max(400, pr.sure * 8) : 250);
@@ -482,6 +485,18 @@ function pratikBaslat() {
       gecmisEkle({ ad: etiket, wpm: s.wpm, acc: s.acc, sn: s.sn });
       const ek = s.hataBitti ? '<p class="muted">Hatasız modda ilk hata denemeyi bitirir. Tab ile yeniden başla.</p>' : pr.hata === "hatasiz" ? "<p><b>Hatasız bitirdin ✓</b></p>" : "";
       sonucModal(s.hataBitti ? "İlk hatada bitti" : "Pratik bitti", s, "pratikBaslat()", "pratik", ek);
+    } });
+}
+function alintiBaslat() {
+  sonBaslat = alintiBaslat;
+  const a = alintiSec({ tur: pr.alTur, uzunluk: pr.alUz });
+  if (!a) return;
+  const etiket = "Alıntı" + (pr.hata === "hatasiz" ? " · hatasız" : "") + (pr.kor ? " · kör" : "");
+  yazBaslat({ metin: a.metin, kaynak: a.kaynaklar.join(" • "), mod: "pratik", engelle: pr.hata !== "devam", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor, cik: pratik,
+    bitti: s => {
+      gecmisEkle({ ad: etiket, wpm: s.wpm, acc: s.acc, sn: s.sn });
+      const ek = '<p class="muted">Kaynak: ' + a.kaynaklar.join(" • ") + "</p>" + (s.hataBitti ? '<p class="muted">Hatasız modda ilk hata denemeyi bitirir. Tab ile yeniden başla.</p>' : "");
+      sonucModal(s.hataBitti ? "İlk hatada bitti" : "Alıntı bitti", s, "pratikBaslat()", "pratik", ek);
     } });
 }
 function zayifBaslat() {
