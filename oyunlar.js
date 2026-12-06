@@ -27,8 +27,10 @@ function oyunRastgele(hav) {
 function skorKaydet(id, z, skor) {
   save.oyun = save.oyun || {}; const o = save.oyun[id] || (save.oyun[id] = {});
   const yeniRekor = skor > (o[z] || 0); if (yeniRekor) o[z] = skor;
+  save.oyunSon = save.oyunSon || {}; (save.oyunSon[id] = save.oyunSon[id] || {})[z] = skor;
   gunEkle(); store(); return yeniRekor;
 }
+const sonPuan = (id, z) => (save.oyunSon && save.oyunSon[id] && save.oyunSon[id][z]) || 0;
 const rekor = (id, z) => (save.oyun && save.oyun[id] && save.oyun[id][z]) || 0;
 function oyunDurdur() { if (OYUN) { try { OYUN(); } catch (e) {} OYUN = null; } }
 
@@ -119,7 +121,7 @@ function oyunlar() {
 /* ---------- Ortak yardımcılar (yeni oyunlar için) ---------- */
 function oyunHavuz(min, max) { return (IC.kelimeler || []).map(w => trLower(w)).filter(w => /^\p{L}+$/u.test(w) && w.length >= min && w.length <= max); }
 function oyunKur(alan, id, zor, statlar, h) {
-  alan.innerHTML = '<div class="statbar">' + statlar.map(([k, t, v]) => '<div class="stat"><b data-s="' + k + '">' + v + "</b><span>" + t + "</span></div>").join("") + '<div class="stat"><b>' + rekor(id, zor) + '</b><span>Rekor</span></div></div>' +
+  alan.innerHTML = '<div class="statbar">' + statlar.map(([k, t, v]) => '<div class="stat"><b data-s="' + k + '">' + v + "</b><span>" + t + "</span></div>").join("") + '<div class="stat"><b>' + rekor(id, zor) + '</b><span>Rekor</span></div><div class="stat"><b>' + sonPuan(id, zor) + '</b><span>Son</span></div></div>' +
     '<div class="oSaha" style="position:relative;height:' + h + 'px;overflow:hidden;border-radius:16px;background:rgba(0,0,0,.22)"></div><div class="muted" style="text-align:center;margin-top:8px">Esc: çık • Tab: yeniden başla</div>';
   const saha = alan.querySelector(".oSaha"); let fn = null;
   const tus = e => {
@@ -132,7 +134,45 @@ function oyunKur(alan, id, zor, statlar, h) {
   return { saha, set: (k, v) => { const e = alan.querySelector('[data-s="' + k + '"]'); if (e) e.textContent = v; }, tus: f => { fn = f; }, son: () => window.removeEventListener("keydown", tus) };
 }
 function oyunBitis(saha, id, zor, skor, satir) {
-  const yeni = skorKaydet(id, zor, skor);
+  const onceki = sonPuan(id, zor), yeni = skorKaydet(id, zor, skor);
+  satir += (satir ? " • " : "") + "rekor " + rekor(id, zor) + " • önceki puan " + onceki;
   saha.innerHTML = '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center"><h2>Oyun bitti</h2><div class="big" style="font-size:2.4rem">' + skor + '</div><div class="muted">' + satir + (yeni ? " • yeni rekor ✓" : "") + '</div><div class="btns"><button class="primary" onclick="oyunBaslat(\'' + id + '\')">Tekrar oyna</button><button onclick="oyunlar()">Oyunlar</button></div></div>';
 }
 const oyunKarb = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- Ortak puan / kombo / sürekli hızlanma motoru ----------
+   const m = oyunMotor(id, zor);
+   oyunKur(alan, id, zor, [...m.statlar(), ...kendi_statlarin], h)  -> Puan, Kombo, Hız kutuları
+   m.dogru(uzunluk)  : doğru kelime/hedef; puan ekler (kelime + kombo + hız bonusu), puanı döndürür
+   m.hata()          : seri kırılır, hız biraz düşer
+   m.ilerle(dt)      : her karede çağır; hız hiç durmadan artar (Subway Surfers mantığı)
+   m.hiz             : hız çarpanı (1 = başlangıç); oyun kendi hızını bunla çarpar
+   m.puan, m.seri    : güncel değerler;  m.goster(set) : kutuları günceller
+   m.bitir(saha, id, zor, satir) : rekoru/son puanı kaydeder, bitiş ekranını gösterir (rekor + son puan ile)
+   Hız eğrisi: ln(hız) saniyede ~%1.1 artar (~1 dk'da 2×), tavan 4×; hata: ×0.88. */
+function oyunBaslangicHizi() {
+  const sv = oyunSeviyeBilgi(), seviyeHiz = Math.min(1.5, Math.max(0.7, 0.6 + sv.wpm / 40));
+  const son = save.oyunHiz; /* son oyunların bittiği hız (üstel ortalama) */
+  return son ? 0.5 * seviyeHiz + 0.5 * Math.min(1.8, Math.max(0.7, son * 0.7)) : seviyeHiz;
+}
+function oyunMotor(id, zor) {
+  const m = {
+    id, zor, puan: 0, seri: 0, enSeri: 0, dogruSay: 0, hataSay: 0, hiz: oyunBaslangicHizi(), baslangic: 0, set: null,
+    carpan() { return Math.min(4, 1 + Math.floor(this.seri / 5) * 0.5); },
+    statlar() { return [["puan", "Puan", 0], ["kombo", "Kombo", "×1"], ["hiz", "Hız", this.hiz.toFixed(1) + "×"]]; },
+    dogru(uzunluk) {
+      const taban = Math.max(1, uzunluk || 1) * 10, kombo = this.carpan(), hizBonus = Math.round(taban * Math.max(0, this.hiz - 1) * 0.5);
+      const p = Math.round(taban * kombo) + hizBonus;
+      this.puan += p; this.seri++; this.dogruSay++; this.enSeri = Math.max(this.enSeri, this.seri); this.goster(); return p;
+    },
+    hata() { this.seri = 0; this.hataSay++; this.hiz = Math.max(0.6, this.hiz * 0.88); this.goster(); },
+    ilerle(dt) { this.hiz = Math.min(4, this.hiz * Math.exp(0.011 * dt)); this.baslangic += dt; if (this.set) this.set("hiz", this.hiz.toFixed(1) + "×"); },
+    goster(set) { if (set) this.set = set; if (!this.set) return; this.set("puan", this.puan); this.set("kombo", "×" + this.carpan() + (this.seri ? " (" + this.seri + ")" : "")); this.set("hiz", this.hiz.toFixed(1) + "×"); },
+    bagla(set) { this.set = set; this.goster(); return this; },
+    bitir(saha, satir) {
+      save.oyunHiz = save.oyunHiz ? save.oyunHiz * 0.5 + this.hiz * 0.5 : this.hiz;
+      oyunBitis(saha, id, zor, this.puan, (satir ? satir + " • " : "") + "en uzun seri " + this.enSeri + " • son hız " + this.hiz.toFixed(1) + "×");
+    }
+  };
+  return m;
+}
