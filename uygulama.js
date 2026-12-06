@@ -78,7 +78,7 @@ const idxOf = id => ALL.findIndex(l => l.id === id);
 /* ---------- Kayıt ---------- */
 const KEY = "onparmak_v2";
 const DRIVE_ISTEMCI = "659207333389-avq9ls9tg5kuik154r38pnco78t5m486.apps.googleusercontent.com"; /* herkese açık kimlik, gizli değil */
-const VARSAYILAN_AYAR = { klavye: true, sesTur: "kapali", esik: 95, boyut: "orta", hataDur: true, driveClientId: DRIVE_ISTEMCI, zabitSure: (IC.zabit && IC.zabit.sureDakika) || 5 };
+const VARSAYILAN_AYAR = { klavye: true, eller: true, sesTur: "kapali", esik: 95, boyut: "orta", hataDur: true, driveClientId: DRIVE_ISTEMCI, zabitSure: (IC.zabit && IC.zabit.sureDakika) || 5 };
 function bos() { return { done: {}, days: [], gecmis: [], tus: {}, tusGun: {}, karisik: {}, zabitHata: {}, ozelMetin: "", toplamSn: 0, toplamVurus: 0, enIyiWpm: 0, seviye: null, atladi: false, updated: 0, ayar: Object.assign({}, VARSAYILAN_AYAR) }; }
 function yukle() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.done) { const b = bos(); const r = Object.assign(b, s); r.ayar = Object.assign({}, VARSAYILAN_AYAR, s.ayar); if (s.ayar && s.ayar.ses === true && !s.ayar.sesTur) r.ayar.sesTur = "hata"; return r; } } catch (e) {}
@@ -168,7 +168,7 @@ function yazBaslat(o) {
     '<div class="stat"><b id="sTime">' + (o.sure ? sureStr(o.sure) : "0:00") + '</b><span>' + (o.sure ? "Kalan süre" : "Süre") + '</span></div>' +
     '<div class="stat"><b id="sProg">0%</b><span>İlerleme</span></div></div>' +
     (kb ? '<div class="hint" id="hint"></div>' : '<div class="hint muted">' + (o.mod === "sinav" ? "Sınav modu: ipucu yok, hatalı tuşta durmaz." : o.kor ? "Kör mod: klavye çizimi gizli." : "") + (o.hatasiz ? " Hatasız mod: ilk hatada deneme biter." : "") + "</div>") +
-    '<div class="text" id="text"></div>' + (kb ? kbHTML() : "") +
+    '<div class="text" id="text"></div>' + (kb ? kbHTML() + (save.ayar.eller !== false && window.ellerHTML ? ellerHTML() : "") : "") +
     '<div class="btns"><button onclick="yazCik()">← Çık (Esc)</button><button onclick="if(sonBaslat)sonBaslat()">↻ Yeniden başla (Tab)</button></div></section>';
   render();
   window.addEventListener("keydown", tusBas);
@@ -192,6 +192,7 @@ function render() {
       e.classList.toggle("wrong", S.yanlisTus === k);
       e.classList.toggle("dim", !!izin && !hedef.includes(k) && !izin.includes(k) && k !== " " && !k.startsWith("Shift"));
     });
+    if (window.ellerGoster) ellerGoster(nx, S.yanlisTus);
     if (nx && S.mod !== "sinav") $("#hint").innerHTML = S.yanlisTus && S.err ? hintHata(nx, S.yanlisTus) : hintFor(nx);
   }
   istat();
@@ -715,7 +716,7 @@ document.addEventListener("keydown", e => {
 function ayarlar() {
   const A = save.ayar, tg = (k, ad, a) => "<label><span>" + ad + (a ? "<small>" + a + "</small>" : "") + '</span><input type="checkbox" ' + (A[k] ? "checked" : "") + ' onchange="ayarYaz(\'' + k + '\',this.checked)"></label>';
   sayfa("ayarlar", '<section class="panel glass"><h1>Ayarlar</h1><div class="form">' +
-    tg("klavye", "Klavye çizimini göster", "Derslerde ve pratikte parmak yerleşimi") + tg("hataDur", "Hatalı tuşta dur", "Doğru tuşa basana kadar ilerleme") + '<label><span>Ses<small>Yanlış tuşta ya da her tuşta</small></span><select onchange="ayarYaz(\'sesTur\',this.value)">' + [["kapali", "Kapalı"], ["hata", "Sadece hata sesi"], ["tus", "Her tuşta tık sesi"]].map(([v, t]) => '<option value="' + v + '" ' + (A.sesTur === v ? "selected" : "") + ">" + t + "</option>").join("") + "</select></label>" +
+    tg("klavye", "Klavye çizimini göster", "Derslerde ve pratikte parmak yerleşimi") + tg("eller", "Ekranda elleri göster", "Sıradaki tuşa hangi parmağın gideceği canlı gösterilir") + tg("hataDur", "Hatalı tuşta dur", "Doğru tuşa basana kadar ilerleme") + '<label><span>Ses<small>Yanlış tuşta ya da her tuşta</small></span><select onchange="ayarYaz(\'sesTur\',this.value)">' + [["kapali", "Kapalı"], ["hata", "Sadece hata sesi"], ["tus", "Her tuşta tık sesi"]].map(([v, t]) => '<option value="' + v + '" ' + (A.sesTur === v ? "selected" : "") + ">" + t + "</option>").join("") + "</select></label>" +
     '<label><span>Geçme doğruluğu<small>Dersi geçmek için gereken en düşük yüzde</small></span><select onchange="ayarYaz(\'esik\',+this.value)">' + [90, 95, 98].map(v => '<option ' + (A.esik === v ? "selected" : "") + ' value="' + v + '">%' + v + "</option>").join("") + "</select></label>" +
     '<label><span>Yazı boyutu</span><select onchange="ayarYaz(\'boyut\',this.value)">' + ["küçük", "orta", "büyük"].map(v => "<option " + (A.boyut === v ? "selected" : "") + ">" + v + "</option>").join("") + "</select></label>" +
     '</div></section>' +

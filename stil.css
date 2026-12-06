@@ -110,3 +110,18 @@ nav button.tab{padding:8px 9px!important;font-size:.92rem}
 .logo{font-size:.95rem;white-space:nowrap}
 /* Oyunlar: telefonda üst bilgi kutuları küçük ve tek satıra yakın, oyun alanı ekranda kalsın */
 @media (max-width:600px){#oyunAlan .statbar{gap:5px;margin-bottom:8px}#oyunAlan .stat{min-width:0;flex:1 1 22%;padding:5px 3px;border-radius:10px}#oyunAlan .stat b{font-size:.95rem}#oyunAlan .stat span{font-size:.65rem}}
+/* Ekranda iki el (eller.js) */
+.eller{max-width:460px;margin:6px auto 0;user-select:none}
+.eller svg{display:block;width:100%;height:auto;overflow:visible}
+.el-p,.el-avuc{fill:#1b2236;stroke:rgba(255,255,255,.2);stroke-width:1.2;transition:fill .15s,stroke .15s}
+.el-avuc{fill:#1b2236}
+.el-uc{fill:rgba(255,255,255,.18);transition:fill .15s}
+.el-p.on{fill:#e9eeff;stroke:#fff;filter:drop-shadow(0 0 7px rgba(207,220,255,.75));animation:elBas .9s ease-in-out infinite}
+.el-uc.on{fill:#10162a}
+.el-p.hata{fill:rgba(255,154,168,.55);stroke:var(--bad)}
+@keyframes elBas{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.el-bas.on{animation:none}
+.el-etiket rect{fill:rgba(255,255,255,.92)}
+.el-etiket text{fill:#10162a;font:600 13px "Segoe UI",Roboto,sans-serif;text-anchor:middle}
+@media (max-width:600px){.eller{max-width:100%;margin-top:4px}}
+@media (prefers-reduced-motion:reduce){.el-p.on{animation:none}}
