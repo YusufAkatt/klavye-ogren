@@ -1,0 +1,136 @@
+/* =====================================================================
+   harf-secici.js  -  OYUN ÖNCESİ HARF SEÇİMİ
+   Oyuna girmeden önce hangi harfleri çalışacağını seçersin; oyunlar
+   yalnızca o harflerden oluşan kelimeler verir. Kelime azsa o harflerden
+   harf dizileri üretilir. Seçim save.oyunHarf'ta saklanır ("" = tüm harfler).
+   Kancalar (oyunlar.js): oyunBaslat başında harfKanca(id), oyunlar() içinde
+   HARF.onay = false. Tüm oyunlar kelimeyi oyunHavuz(min, max) ile alır;
+   bu dosya oyunHavuz'u seçime göre süzen sürümle sarar.
+   ===================================================================== */
+var HARF = { onay: false, oyun: null, sec: "" };
+const HARF_SIRALAR = ["qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"];
+const HARF_TUM = HARF_SIRALAR.join("");
+const HARF_UNLU = "aeıioöuü";
+const HARF_GRUPLAR = [
+  ["", "Tüm harfler"],
+  ["asdfghjklşi", "Ana sıra"],
+  ["qwertyuıopğü", "Üst sıra"],
+  ["zxcvbnmöç", "Alt sıra"],
+  ["qwertasdfgzxcvb", "Sol el"],
+  ["yuıopğühjklşinmöç", "Sağ el"],
+  ["çğıöşü", "Türkçe harfler"],
+  ["asdfjkl", "Başlangıç (asdf jkl)"]
+];
+
+/* Seçimi temizle: yalnızca klavyedeki harfler, tekrarsız, klavye sırasında */
+const harfTemiz = s => { const c = new Set([...trLower(String(s || ""))].filter(ch => HARF_TUM.includes(ch))); return [...HARF_TUM].filter(ch => c.has(ch)).join(""); };
+
+/* Tüm içerikteki kelimeler (kelimeler + cümleler + paragraflar + pratik metinleri) */
+let _harfKelimeler = null;
+function harfTumKelimeler() {
+  if (_harfKelimeler) return _harfKelimeler;
+  const s = new Set();
+  const ekle = t => String(t || "").split(/\s+/).forEach(w => { w = trLower(w); if (/^\p{L}+$/u.test(w)) s.add(w); });
+  (IC.kelimeler || []).forEach(ekle);
+  (IC.cumleler || []).forEach(ekle);
+  (IC.paragraflar || []).forEach(ekle);
+  (IC.pratikKategorileri || []).forEach(c => (c.metinler || []).forEach(ekle));
+  return (_harfKelimeler = [...s]);
+}
+
+/* Yalnızca seçilen harflerden harf dizisi üret (ünlü/ünsüz sırayla, okunabilir olsun) */
+function harfDizileri(harf, min, max, adet, var_) {
+  const h = [...harf], un = h.filter(c => HARF_UNLU.includes(c)), uns = h.filter(c => !HARF_UNLU.includes(c));
+  const r = a => a[Math.floor(Math.random() * a.length)];
+  const ust = Math.max(min, Math.min(max, min + 3)), out = new Set(var_);
+  for (let deneme = 0; out.size < var_.length + adet && deneme < adet * 40; deneme++) {
+    const L = min + Math.floor(Math.random() * (ust - min + 1));
+    let w = "", unluMu = Math.random() < 0.5;
+    for (let i = 0; i < L; i++) {
+      if (un.length && uns.length) { w += unluMu ? r(un) : r(uns); unluMu = Math.random() < 0.8 ? !unluMu : unluMu; }
+      else w += r(h);
+    }
+    out.add(w);
+  }
+  return [...out].filter(w => !var_.includes(w));
+}
+
+/* Ortak fonksiyon: seçilen harflerden kelime havuzu. asgari: en az kaç kelime olsun */
+const _harfOnbellek = {};
+function harfHavuz(harf, min, max, asgari) {
+  harf = harfTemiz(harf); asgari = asgari || 24;
+  if (!harf) return harfHamHavuz(min, max);
+  const key = harf + "|" + min + "|" + max + "|" + asgari;
+  if (_harfOnbellek[key]) return _harfOnbellek[key];
+  const set = new Set(harf);
+  const gercek = harfTumKelimeler().filter(w => w.length >= min && w.length <= max && [...w].every(c => set.has(c)));
+  const sonuc = gercek.length >= asgari ? gercek : gercek.concat(harfDizileri(harf, min, max, asgari - gercek.length, gercek));
+  sonuc.gercek = gercek.length;
+  return (_harfOnbellek[key] = sonuc);
+}
+/* Seçili harfler (balon gibi tek harfli oyunlar için) */
+function oyunHarfleri() { const h = harfTemiz(save.oyunHarf); return [...(h || TUM)]; }
+
+/* oyunHavuz'u sar: seçim varsa yalnızca o harflerden kelime ver */
+const harfHamHavuz = window.oyunHavuz;
+window.oyunHavuz = function (min, max) { return harfHavuz(save.oyunHarf, min, max); };
+
+/* ---------- Kanca: oyuna girmeden önce seçim ekranı ---------- */
+function harfKanca(id) {
+  if (HARF.onay) return false;
+  harfSeciciAc(id); return true;
+}
+function harfSeciciAc(id) {
+  const o = OYUNLAR.find(x => x.id === id); if (!o) return;
+  oyunDurdur(); HARF.oyun = id; HARF.sec = harfTemiz(save.oyunHarf);
+  const z = zayifTuslar().map(x => x.k).filter(k => HARF_TUM.includes(k)).join("");
+  const gruplar = HARF_GRUPLAR.concat(z ? [[z, "Zayıf tuşlarım"]] : []);
+  let kb = '<div class="kb" id="hsKb">';
+  HARF_SIRALAR.forEach((r, i) => {
+    kb += '<div class="krow" style="margin-left:' + (i * 14) + 'px">';
+    [...r].forEach(k => kb += '<div class="key" data-h="' + k + '" style="cursor:pointer;--c:' + (TINT[FMAP[k]] || "") + '" onclick="harfTikla(\'' + k + '\')">' + k + "</div>");
+    kb += "</div>";
+  });
+  kb += "</div>";
+  sayfa("oyunlar", '<section class="panel glass"><div class="muted">' + o.ad + '</div><h1>Hangi harfleri çalışacaksın?</h1>' +
+    '<p class="muted">Klavyeden harflere tıkla ya da kutuya yaz. Oyun yalnızca bu harflerden oluşan kelimeler verir. Boş bırakırsan tüm harfler gelir.</p>' +
+    '<input id="hsKutu" autocomplete="off" spellcheck="false" placeholder="örnek: asdf jkl" style="width:100%;font-size:1.3rem;font-family:Consolas,monospace;letter-spacing:4px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.2);color:var(--text);margin-bottom:12px">' +
+    '<div class="btns" style="flex-wrap:wrap;margin-bottom:12px">' + gruplar.map(([h, ad]) => '<button onclick="harfAyarla(\'' + h + '\')">' + ad + "</button>").join("") + "</div>" +
+    kb +
+    '<div id="hsOn" style="margin-top:14px"></div>' +
+    '<div class="btns" style="margin-top:14px"><button class="primary" onclick="harfBasla()">Başla (Enter)</button><button onclick="oyunlar()">Oyunlar</button></div></section>');
+  const kutu = document.getElementById("hsKutu");
+  kutu.addEventListener("input", () => { HARF.sec = harfTemiz(kutu.value); harfCiz(true); });
+  kutu.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); harfBasla(); }
+    else if (e.key === "Escape") { e.preventDefault(); oyunlar(); }
+  });
+  harfCiz(true); kutu.focus();
+}
+function harfCiz(kutuyuYaz) {
+  const kutu = document.getElementById("hsKutu"); if (!kutu) return;
+  if (kutuyuYaz) kutu.value = HARF.sec;
+  document.querySelectorAll("#hsKb .key").forEach(e => {
+    const on = HARF.sec.includes(e.dataset.h);
+    e.style.outline = on ? "2px solid rgba(255,255,255,.9)" : "none";
+    e.style.opacity = !HARF.sec || on ? "1" : ".35";
+  });
+  const on = document.getElementById("hsOn");
+  if (!HARF.sec) { on.innerHTML = '<p class="muted">Tüm harfler seçili: oyun normal kelimelerle oynanır.</p>'; return; }
+  const hav = harfHavuz(HARF.sec, 2, 8), ornek = oyunKarb(hav.slice()).slice(0, 24);
+  on.innerHTML = '<p class="muted">Seçilen harfler: <b style="letter-spacing:3px;text-transform:uppercase">' + HARF.sec + "</b> • " +
+    (hav.gercek ? hav.gercek + " gerçek kelime bulundu" : "bu harflerle kelime bulunamadı") +
+    (hav.length > hav.gercek ? ", kelime az olduğu için bu harflerden diziler eklendi" : "") + '.</p>' +
+    '<div style="font-family:Consolas,monospace;font-size:1.05rem;line-height:1.9;word-spacing:10px">' + ornek.join(" ") + "</div>";
+}
+function harfTikla(k) {
+  HARF.sec = HARF.sec.includes(k) ? HARF.sec.replace(k, "") : harfTemiz(HARF.sec + k);
+  harfCiz(true); const kutu = document.getElementById("hsKutu"); if (kutu) kutu.focus();
+}
+function harfAyarla(h) { HARF.sec = harfTemiz(h); harfCiz(true); const kutu = document.getElementById("hsKutu"); if (kutu) kutu.focus(); }
+function harfBasla() {
+  save.oyunHarf = HARF.sec; store();
+  HARF.onay = true; oyunBaslat(HARF.oyun);
+  const bas = document.querySelector("#app .panel .muted");
+  if (bas) bas.textContent += " • Harfler: " + (HARF.sec ? HARF.sec.toLocaleUpperCase("tr") : "tümü");
+}

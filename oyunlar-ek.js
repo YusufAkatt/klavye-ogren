@@ -6,7 +6,7 @@ OYUNLAR.push({
   baslat(zor, alan) {
     const P = { kolay: { v: 40, ara: 1.4, can: 7 }, orta: { v: 58, ara: 1.0, can: 5 }, zor: { v: 80, ara: 0.75, can: 4 } }[zor], H = 380;
     const K = oyunKur(alan, "balon", zor, [["skor", "Skor", 0], ["can", "Can", "♥".repeat(P.can)], ["sev", "Seviye", 1]], H);
-    const zayif = zayifTuslar().map(x => x.k).filter(k => /\p{L}/u.test(k)), harfler = [...TUM];
+    const harfler = typeof oyunHarfleri === "function" ? oyunHarfleri() : [...TUM], zayif = zayifTuslar().map(x => x.k).filter(k => /\p{L}/u.test(k) && harfler.includes(k));
     const uy = oyunUyum(); let b = [], skor = 0, can = P.can, sev = 1, pat = 0, sayac = 0.5, son = performance.now(), raf = 0, bitti = false;
     function ekle() {
       const c = zayif.length && Math.random() < 0.5 ? zayif[Math.floor(Math.random() * zayif.length)] : harfler[Math.floor(Math.random() * harfler.length)];

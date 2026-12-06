@@ -39,7 +39,7 @@ const OYUNLAR = [
     id: "dusen", ad: "Düşen kelimeler", aciklama: "Kelimeler yukarıdan düşer. Yazarak patlat, yere inmesine izin verme.",
     baslat(zor, alan) {
       const P = { kolay: { v: 26, ara: 2.6, can: 7, max: 5 }, orta: { v: 38, ara: 2.0, can: 5, max: 7 }, zor: { v: 52, ara: 1.5, can: 4, max: 10 } }[zor];
-      const havuz = (IC.kelimeler || []).map(w => trLower(w)).filter(w => /^\p{L}{3,}$/u.test(w) && w.length <= P.max);
+      const havuz = oyunHavuz(3, P.max);
       alan.innerHTML = '<div class="statbar"><div class="stat"><b id="oSkor">0</b><span>Skor</span></div><div class="stat"><b id="oCan"></b><span>Can</span></div><div class="stat"><b id="oSev">1</b><span>Seviye</span></div><div class="stat"><b id="oRek">' + rekor("dusen", zor) + '</b><span>Rekor</span></div></div>' +
         '<div id="oSaha" style="position:relative;height:380px;overflow:hidden;border-radius:16px;background:rgba(0,0,0,.22)"></div>' +
         '<div class="muted" style="text-align:center;margin-top:8px">Kelimeyi yaz, kendiliğinden patlar. Esc: çık • Tab: yeniden başla</div>';
@@ -106,12 +106,13 @@ const OYUNLAR = [
 
 function oyunBaslat(id) {
   const o = OYUNLAR.find(x => x.id === id); if (!o) return;
+  if (typeof harfKanca === "function" && harfKanca(id)) return; /* önce harf seçimi (harf-secici.js) */
   oyunDurdur(); oyunSecim.id = id; oyunSecim.zorluk = oyunSeviyeBilgi().z;
   sayfa("oyunlar", '<section class="panel glass"><div class="muted">' + o.ad + " • " + (ZORLUKLAR.find(z => z[0] === oyunSecim.zorluk) || [])[1] + '</div><div id="oyunAlan"></div></section>');
   OYUN = o.baslat(oyunSecim.zorluk, document.getElementById("oyunAlan"));
 }
 function oyunlar() {
-  oyunDurdur();
+  oyunDurdur(); if (typeof HARF !== "undefined") HARF.onay = false;
   const sv = oyunSeviyeBilgi(); oyunSecim.zorluk = sv.z;
   const zb = '<p class="muted">Zorluk senin seviyene göre otomatik ayarlanır: <b>' + ZORLUKLAR.find(z => z[0] === sv.z)[1] + "</b> (yaklaşık " + sv.wpm + " k/dk, %" + sv.acc + " doğruluk). Oynadıkça oyun içinde de sana uyum sağlar." + (save.seviye ? "" : " Seviye tespiti yaparsan daha doğru ayarlanır.") + "</p>";
   sayfa("oyunlar", '<section class="panel glass"><h1>Oyunlar</h1><p class="muted">Yazmayı eğlenceyle pekiştir. Bir oyun seç.</p>' + zb + "</section>" +
