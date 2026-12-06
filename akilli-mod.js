@@ -107,6 +107,43 @@ function ikiliMetin(liste) {
   return m.join(" ").slice(0, 220).replace(/\s+\S*$/, "");
 }
 
+/* ---------- El geçişleri: ikili verisinden ---------- */
+const GECIS_TUR = { parmak: "Aynı parmak", el: "Aynı el", gecis: "İki el arası" };
+const GECIS_ACIK = { parmak: "İki harf aynı parmakla (ol, ık gibi)", el: "Aynı elin farklı parmaklarıyla (as, lı gibi)", gecis: "Bir harf sol, öteki sağ elle (ak, le gibi)" };
+function gecisTuru(ik) {
+  const a = FMAP[ik[0]], b = FMAP[ik[1]];
+  if (!a || !b || a === "th" || b === "th") return null;
+  return a === b ? "parmak" : a[0] === b[0] ? "el" : "gecis";
+}
+function gecisOzet() {
+  const { H } = akilliVeri(), o = {};
+  Object.keys(GECIS_TUR).forEach(k => o[k] = { n: 0, w: 0, ms: 0, m: 0 });
+  Object.keys(H.ikili).forEach(ik => { const t = gecisTuru(ik); if (!t) return; const x = H.ikili[ik]; o[t].n += x.n; o[t].w += x.w; o[t].ms += x.ms; o[t].m += x.m; });
+  Object.keys(o).forEach(k => { const x = o[k]; x.hiz = akilliHiz(x); x.hata = x.n ? x.w / x.n : 0; x.yeter = x.m >= 20; });
+  return o;
+}
+/* Aynı parmak doğal olarak yavaştır: karşılaştırmada %25 avantaj verilir */
+const gecisPuan = (g, k) => g[k].hiz * (k === "parmak" ? 1.25 : 1) * (1 - 3 * g[k].hata);
+function gecisMetin(tur) {
+  const kel = harfTumKelimeler().filter(w => w.length >= 3 && w.length <= 9).map(w => {
+    let n = 0; for (let i = 1; i < w.length; i++) if (gecisTuru(w[i - 1] + w[i]) === tur) n++;
+    return { w, o: n / (w.length - 1) };
+  }).sort((a, b) => b.o - a.o).slice(0, 160).map(x => x.w);
+  const out = []; let n = 0;
+  while (n < 160) { const w = rnd(kel); if (out[out.length - 1] !== w) { out.push(w); n += w.length + 1; } }
+  return out.join(" ");
+}
+function gecisBaslat(tur) {
+  sonBaslat = () => gecisBaslat(tur);
+  yazBaslat({ metin: gecisMetin(tur), mod: "pratik", engelle: save.ayar.hataDur, klavye: save.ayar.klavye, cik: akilli,
+    etiket: "El geçişi: <b>" + GECIS_TUR[tur] + "</b> · " + GECIS_ACIK[tur],
+    bitti: s => {
+      gecmisEkle({ ad: "El geçişi: " + GECIS_TUR[tur], wpm: s.wpm, acc: s.acc, sn: s.sn });
+      const x = gecisOzet()[tur];
+      sonucModal("Tur bitti", s, "gecisBaslat('" + tur + "')", "akilli", x.yeter ? '<p class="muted">' + GECIS_TUR[tur] + " geçişlerinde genel hızın: " + x.hiz + " k/dk, %" + Math.round(x.hata * 100) + " hata</p>" : "");
+    } });
+}
+
 /* ---------- Sayfa ---------- */
 function akilliStil() {
   if (document.getElementById("akilliStil")) return;
@@ -141,6 +178,11 @@ function akilli() {
     ? "<table><tr><th>İkili</th><th>Hız</th><th>Hata</th><th>Ölçüm</th></tr>" + ik.map(x => "<tr><td><b style=\"font-family:Consolas,monospace;letter-spacing:2px\">" + x.k + "</b></td><td>" + x.hiz + " k/dk</td><td>%" + Math.round(x.hata * 100) + "</td><td>" + x.t.n + "</td></tr>").join("") +
       '</table><div class="btns" style="justify-content:flex-start"><button onclick="ikiliBaslat()">Bu ikililere özel çalış</button></div>'
     : '<p class="muted">Henüz yeterli ölçüm yok. Ders, pratik ya da akıllı mod turları yaptıkça burada en zorlandığın ikililer görünür.</p>') + "</section>";
+  const g = gecisOzet(), tur = Object.keys(g).filter(k => g[k].yeter);
+  const zayif = tur.length >= 2 ? tur.sort((a, b) => gecisPuan(g, a) - gecisPuan(g, b))[0] : null;
+  h += '<section class="panel glass"><h2>El geçişleri</h2><p class="muted">Harf çiftlerini yazılışına göre üçe ayırıp ayrı ayrı ölçüyoruz. Aynı parmakla yazılanlar doğal olarak biraz daha yavaştır; iki el arası geçişler genelde en hızlısıdır. En zayıf olan türe özel tur alabilirsin.</p><div class="statbar">' +
+    Object.keys(GECIS_TUR).map(k => '<div class="stat"' + (k === zayif ? ' style="outline:1px solid rgba(255,255,255,.55)"' : "") + "><b>" + (g[k].yeter ? g[k].hiz + " k/dk" : "–") + "</b><span>" + GECIS_TUR[k] + (g[k].yeter ? " · %" + Math.round(g[k].hata * 100) + " hata" : " · ölçüm az") + (k === zayif ? " · en zayıf" : "") + '</span><div style="font-size:.72rem;color:var(--muted);margin:4px 0 8px">' + GECIS_ACIK[k] + '</div><button' + (k === zayif ? ' class="primary"' : "") + ' onclick="gecisBaslat(\'' + k + '\')" style="padding:6px 14px">Çalış</button></div>').join("") +
+    "</div></section>";
   sayfa("akilli", h);
 }
 function akilliElleAc() { const { U } = akilliVeri(); U.acik = Math.min(AKILLI_SIRA.length, akilliHarfler().length + 1); store(); akilli(); }
