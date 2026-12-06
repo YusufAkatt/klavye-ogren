@@ -379,11 +379,12 @@ function dersler() {
 }
 function dersAc(i) {
   if (!acik(i)) return;
-  const L = ALL[i];
+  const L = ALL[i], kalan = adimKalan(i);
   sayfa("dersler", '<section class="panel glass" style="text-align:center"><div class="muted">' + L.bolum.baslik + " • Ders " + L.no + "</div><h1>" + L.baslik + "</h1>" +
     (L.yeni ? '<div class="big" style="letter-spacing:10px;margin:8px 0">' + [...L.yeni].join(" ").toUpperCase() + "</div>" : "") +
     "<p>" + (L.ipucu || "") + "</p>" + (L.bilgi ? '<div class="hint" style="text-align:left;margin:10px 0;line-height:1.55"><b>Teknik not:</b> ' + L.bilgi + "</div>" : "") + '<p class="muted">Parlayan tuşa, belirtilen parmakla bas. Geçmek için en az %' + save.ayar.esik + " doğruluk gerekir" + (L.kapi && L.hedef ? " ve en az " + hedefMin(L) + " k/dk hız" : "") + ". Önce doğruluk, hız kendiliğinden gelir.</p>" +
-    '<div class="btns"><button onclick="gezin(\'dersler\')">← Geri</button><button class="primary" onclick="dersBaslat(' + i + ')">Başla</button></div></section>');
+    (kalan ? '<p class="muted">Bu dersi ' + (kalan + 1) + ". adımda bırakmıştın.</p>" : "") +
+    '<div class="btns"><button onclick="gezin(\'dersler\')">← Geri</button>' + (kalan ? '<button onclick="dersBaslat(' + i + ',0)">Baştan başla</button><button class="primary" onclick="dersBaslat(' + i + ')">Kaldığın yerden devam (Adım ' + (kalan + 1) + ")</button>" : '<button class="primary" onclick="dersBaslat(' + i + ')">Başla</button>') + "</div></section>");
 }
 const hedefMin = L => Math.round(L.hedef * 0.8);
 /* Genişleyen aralıklı tekrar: ders geçildikten sonra 1, 3, 7, 14, 30 gün sonra tekrar önerilir.
@@ -427,19 +428,32 @@ function ipucuGecikme(L, a, adimSayisi) {
   if (b === "g" || b === "h") return 1500;
   return gecmis ? 1200 : 700;
 }
+/* Ders içi adım kaydı: save.adim[dersId] = sıradaki adım (0 tabanlı). Ders geçilince silinir; Drive'a save ile gider. */
+function adimKalan(i) {
+  const L = ALL[i], a = save.adim && save.adim[L.id];
+  return a > 0 && a < dersAdimlari(L).length ? a : 0;
+}
+function adimKaydet(L, a) {
+  save.adim = save.adim || {};
+  if (a > 0) save.adim[L.id] = a; else delete save.adim[L.id];
+  store();
+}
 function dersBaslat(i, a) {
-  a = a || 0; const L = ALL[i], A = dersAdimlari(L), st = A[a], son = a === A.length - 1;
+  a = a === undefined ? adimKalan(i) : a; const L = ALL[i], A = dersAdimlari(L), st = A[a], son = a === A.length - 1;
+  adimKaydet(L, a);
   sonBaslat = () => dersBaslat(i, a);
   yazBaslat({ metin: st.metin, ipucuGec: ipucuGecikme(L, a, A.length), etiket: A.length > 1 ? "Adım " + (a + 1) + "/" + A.length + ": " + st.ad : "", mod: "ders", engelle: save.ayar.hataDur, klavye: save.ayar.klavye, izinli: L.izinli, cik: () => dersAc(i),
     bitti: s => {
       if (!son) {
         const iyi = s.acc >= 80;
+        if (iyi) adimKaydet(L, a + 1);
         modal('<div class="big">' + (iyi ? "✓" : "↻") + "</div><h2>Adım " + (a + 1) + " bitti</h2>" + sonucKutu(s) +
           '<p class="muted">' + (iyi ? "Güzel. Sıradaki adımda yeni tuşlar daha gerçek bir metinde olacak." : "Bu adımı biraz daha yavaş ve dikkatli tekrar edelim.") + "</p>" +
           '<div class="btns"><button onclick="modalKapat();dersBaslat(' + i + "," + a + ')">Tekrar</button>' + (iyi ? '<button class="primary" onclick="modalKapat();dersBaslat(' + i + "," + (a + 1) + ')">Sonraki adım →</button>' : "") + "</div>");
         return;
       }
       const dogru = s.acc >= save.ayar.esik, hizli = !(L.kapi && L.hedef) || s.wpm >= hedefMin(L), gecti = dogru && hizli, eski = save.done[L.id];
+      if (gecti) { if (save.adim) delete save.adim[L.id]; }
       if (gecti) save.done[L.id] = { acc: Math.max(s.acc, eski ? eski.acc : 0), wpm: Math.max(s.wpm, eski ? eski.wpm : 0), t: Date.now(), r: tekrarSeviye(eski) };
       gecmisEkle({ ad: "Ders: " + L.baslik, wpm: s.wpm, acc: s.acc, sn: s.sn });
       const sonraki = i + 1 < ALL.length, uzun = bugunSn() >= 1500;
