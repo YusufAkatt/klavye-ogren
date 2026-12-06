@@ -4,7 +4,8 @@
      { id, ad, aciklama, baslat(zorluk, alan) }
    baslat(), `alan` (bir DOM öğesi) içine oyunu kurar ve bir durdur()
    fonksiyonu döndürür. Skor kaydı için skorKaydet(oyunId, zorluk, skor).
-   Rekorlar save.oyun[oyunId][zorluk] altında tutulur (Drive'a da gider).
+   Rekorlar save.oyun[oyunId][zorluk], son puan save.oyunSon altında (Drive'a da gider).
+   Puan/kombo/sürekli hızlanma için dosya sonundaki oyunMotor'u kullan (örnek: "dusen").
    ===================================================================== */
 var OYUN = null; /* çalışan oyunun durdur fonksiyonu */
 const ZORLUKLAR = [["kolay", "Kolay"], ["orta", "Orta"], ["zor", "Zor"]];
@@ -38,68 +39,66 @@ const OYUNLAR = [
   {
     id: "dusen", ad: "Düşen kelimeler", aciklama: "Kelimeler yukarıdan düşer. Yazarak patlat, yere inmesine izin verme.",
     baslat(zor, alan) {
-      const P = { kolay: { v: 26, ara: 2.6, can: 7, max: 5 }, orta: { v: 38, ara: 2.0, can: 5, max: 7 }, zor: { v: 52, ara: 1.5, can: 4, max: 10 } }[zor];
-      const havuz = oyunHavuz(3, P.max);
-      alan.innerHTML = '<div class="statbar"><div class="stat"><b id="oSkor">0</b><span>Skor</span></div><div class="stat"><b id="oCan"></b><span>Can</span></div><div class="stat"><b id="oSev">1</b><span>Seviye</span></div><div class="stat"><b id="oRek">' + rekor("dusen", zor) + '</b><span>Rekor</span></div></div>' +
-        '<div id="oSaha" style="position:relative;height:380px;overflow:hidden;border-radius:16px;background:rgba(0,0,0,.22)"></div>' +
-        '<div class="muted" style="text-align:center;margin-top:8px">Kelimeyi yaz, kendiliğinden patlar. Esc: çık • Tab: yeniden başla</div>';
-      const saha = alan.querySelector("#oSaha"), H = 380;
-      const uy = oyunUyum(); let kel = [], skor = 0, can = P.can, sev = 1, patlayan = 0, son = performance.now(), sayac = P.ara * 0.6, bitti = false, raf = 0, hedef = null, yazilan = "", seri = 0;
-      const cizCan = () => { alan.querySelector("#oCan").textContent = "♥".repeat(Math.max(0, can)); };
-      const ciz = () => {
-        kel.forEach(k => {
-          const typed = k === hedef ? yazilan.length : 0;
-          k.el.innerHTML = '<span style="color:var(--ok)">' + k.w.slice(0, typed) + "</span>" + k.w.slice(typed);
-          k.el.style.top = k.y + "px"; k.el.style.background = k === hedef ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.1)";
-        });
-        alan.querySelector("#oSkor").textContent = skor; alan.querySelector("#oSev").textContent = sev;
-      };
+      /* Taban hız; oyunMotor'un hız çarpanı (sürekli artar, hatada düşer) bununla çarpılır. */
+      const P = { kolay: { v: 24, ara: 2.6, can: 7, max: 5 }, orta: { v: 32, ara: 2.1, can: 5, max: 7 }, zor: { v: 42, ara: 1.7, can: 4, max: 10 } }[zor];
+      const H = 380, havuz = oyunHavuz(3, P.max), m = oyunMotor("dusen", zor);
+      const K = oyunKur(alan, "dusen", zor, [...m.statlar(), ["can", "Can", P.can + " ♥"], ["kel", "Kelime", 0]], H), saha = K.saha;
+      m.bagla(K.set);
+      let kel = [], can = P.can, patlayan = 0, son = performance.now(), sayac = P.ara * 0.5, bitti = false, raf = 0, hedef = null, yazilan = "";
+      const ciz = () => kel.forEach(k => {
+        const typed = k === hedef ? yazilan.length : 0;
+        k.el.innerHTML = '<span style="color:var(--ok)">' + k.w.slice(0, typed) + "</span>" + k.w.slice(typed);
+        k.el.style.top = k.y + "px"; k.el.style.background = k === hedef ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.1)";
+      });
       function ekle() {
-        const w = havuz[Math.floor(Math.random() * havuz.length)]; if (!w) return;
+        if (!havuz.length) return; const w = oyunRastgele(havuz);
         const el = document.createElement("div");
         el.style.cssText = "position:absolute;padding:4px 12px;border-radius:12px;font-family:Consolas,monospace;font-size:1.15rem;white-space:nowrap;transition:background .15s;backdrop-filter:blur(6px)";
         const gen = 90 + w.length * 13; el.style.left = Math.random() * Math.max(10, saha.clientWidth - gen) + "px";
         saha.appendChild(el); kel.push({ w, el, y: -30 });
       }
+      function puanYaz(k, p) {
+        const f = document.createElement("div"); f.textContent = "+" + p;
+        f.style.cssText = "position:absolute;left:" + k.el.style.left + ";top:" + k.y + "px;color:var(--ok);font-weight:700;pointer-events:none;transition:transform .7s,opacity .7s";
+        saha.appendChild(f); requestAnimationFrame(() => { f.style.transform = "translateY(-30px)"; f.style.opacity = "0"; }); setTimeout(() => f.remove(), 720);
+      }
       function patlat(k) {
         k.el.style.transition = "transform .25s,opacity .25s"; k.el.style.transform = "scale(1.6)"; k.el.style.opacity = "0";
         setTimeout(() => k.el.remove(), 260);
-        kel = kel.filter(x => x !== k); hedef = null; yazilan = ""; seri++;
-        skor += k.w.length * 10 + Math.min(seri, 10) * 2; patlayan++; uy.iyi();
-        if (patlayan % 10 === 0) sev++;
+        kel = kel.filter(x => x !== k); hedef = null; yazilan = "";
+        puanYaz(k, m.dogru(k.w.length)); patlayan++; K.set("kel", patlayan);
       }
       function bit() {
-        bitti = true; cancelAnimationFrame(raf);
-        const yeni = skorKaydet("dusen", zor, skor);
-        saha.innerHTML = '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center"><h2>Oyun bitti</h2><div class="big" style="font-size:2.4rem">' + skor + "</div><div class=\"muted\">" + patlayan + " kelime • seviye " + sev + (yeni ? " • yeni rekor ✓" : "") + '</div><div class="btns"><button class="primary" onclick="oyunBaslat(\'dusen\')">Tekrar oyna</button><button onclick="oyunlar()">Oyunlar</button></div></div>';
-        alan.querySelector("#oRek").textContent = rekor("dusen", zor);
+        bitti = true; cancelAnimationFrame(raf); K.son();
+        m.bitir(saha, patlayan + " kelime");
       }
       function dongu(t) {
         const dt = Math.min(0.1, (t - son) / 1000); son = t;
-        const v = P.v * (1 + (sev - 1) * 0.16) * uy.x;
-        sayac -= dt; if (sayac <= 0) { ekle(); sayac = Math.max(0.55, P.ara * Math.pow(0.9, sev - 1)); }
+        m.ilerle(dt);
+        const v = P.v * m.hiz;
+        sayac -= dt; if (sayac <= 0 || !kel.length) { ekle(); sayac = Math.max(0.6, P.ara / m.hiz); }
         for (const k of kel.slice()) {
           k.y += v * dt;
-          if (k.y > H - 34) { k.el.remove(); kel = kel.filter(x => x !== k); if (k === hedef) { hedef = null; yazilan = ""; } can--; seri = 0; uy.kotu(); cizCan(); if (can <= 0) { bit(); return; } }
+          if (k.y > H - 34) {
+            k.el.remove(); kel = kel.filter(x => x !== k); if (k === hedef) { hedef = null; yazilan = ""; }
+            can--; m.hata(); K.set("can", Math.max(0, can) + " ♥"); if (can <= 0) { bit(); return; }
+          }
         }
         ciz(); raf = requestAnimationFrame(dongu);
       }
-      function tus(e) {
-        if (e.key === "Escape") { oyunlar(); return; }
-        if (e.key === "Tab") { e.preventDefault(); oyunBaslat("dusen"); return; }
-        if (bitti || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
-        e.preventDefault();
+      K.tus(e => {
+        if (bitti || e.key.length !== 1) return;
         const c = trLower(e.key);
         if (hedef) {
           if (hedef.w[yazilan.length] === c) { yazilan += c; if (yazilan === hedef.w) patlat(hedef); }
-          else seri = 0;
+          else m.hata();
           return;
         }
         const aday = kel.filter(k => k.w[0] === c).sort((a, b) => b.y - a.y)[0];
-        if (aday) { hedef = aday; yazilan = c; if (aday.w === c) patlat(aday); } else seri = 0;
-      }
-      window.addEventListener("keydown", tus); cizCan(); ciz(); raf = requestAnimationFrame(dongu);
-      return () => { cancelAnimationFrame(raf); window.removeEventListener("keydown", tus); };
+        if (aday) { hedef = aday; yazilan = c; if (aday.w === c) patlat(aday); } else if (c !== " ") m.hata();
+      });
+      ciz(); raf = requestAnimationFrame(dongu);
+      return () => { cancelAnimationFrame(raf); K.son(); };
     }
   }
 ];
@@ -147,18 +146,20 @@ const oyunKarb = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.
    m.dogru(uzunluk)  : doğru kelime/hedef; puan ekler (kelime + kombo + hız bonusu), puanı döndürür
    m.hata()          : seri kırılır, hız biraz düşer
    m.ilerle(dt)      : her karede çağır; hız hiç durmadan artar (Subway Surfers mantığı)
-   m.hiz             : hız çarpanı (1 = başlangıç); oyun kendi hızını bunla çarpar
+   m.hiz, m.enHiz    : hız çarpanı / ulaşılan en yüksek; m.hiz (1 = başlangıç); oyun kendi hızını bunla çarpar
    m.puan, m.seri    : güncel değerler;  m.goster(set) : kutuları günceller
-   m.bitir(saha, id, zor, satir) : rekoru/son puanı kaydeder, bitiş ekranını gösterir (rekor + son puan ile)
+   m.bitir(saha, satir)   : rekoru/son puanı kaydeder, bitiş ekranını gösterir (rekor + son puan ile)
    Hız eğrisi: ln(hız) saniyede ~%1.1 artar (~1 dk'da 2×), tavan 4×; hata: ×0.88. */
 function oyunBaslangicHizi() {
-  const sv = oyunSeviyeBilgi(), seviyeHiz = Math.min(1.5, Math.max(0.7, 0.6 + sv.wpm / 40));
+  /* Seviye testi / geçmiş yoksa 1.0× ile başla. Varsa: ~15 k/dk -> 0.95×, 30 -> 1.2×, 45+ -> 1.5×. */
+  const veriVar = save.seviye || (save.gecmis || []).some(x => x.wpm > 0);
+  const seviyeHiz = veriVar ? Math.min(1.5, Math.max(0.85, 0.7 + oyunSeviyeBilgi().wpm / 60)) : 1;
   const son = save.oyunHiz; /* son oyunların bittiği hız (üstel ortalama) */
-  return son ? 0.5 * seviyeHiz + 0.5 * Math.min(1.8, Math.max(0.7, son * 0.7)) : seviyeHiz;
+  return son ? 0.5 * seviyeHiz + 0.5 * Math.min(1.8, Math.max(0.85, son * 0.8)) : seviyeHiz;
 }
 function oyunMotor(id, zor) {
   const m = {
-    id, zor, puan: 0, seri: 0, enSeri: 0, dogruSay: 0, hataSay: 0, hiz: oyunBaslangicHizi(), baslangic: 0, set: null,
+    id, zor, puan: 0, seri: 0, enSeri: 0, dogruSay: 0, hataSay: 0, hiz: oyunBaslangicHizi(), enHiz: 0, baslangic: 0, set: null,
     carpan() { return Math.min(4, 1 + Math.floor(this.seri / 5) * 0.5); },
     statlar() { return [["puan", "Puan", 0], ["kombo", "Kombo", "×1"], ["hiz", "Hız", this.hiz.toFixed(1) + "×"]]; },
     dogru(uzunluk) {
@@ -166,13 +167,14 @@ function oyunMotor(id, zor) {
       const p = Math.round(taban * kombo) + hizBonus;
       this.puan += p; this.seri++; this.dogruSay++; this.enSeri = Math.max(this.enSeri, this.seri); this.goster(); return p;
     },
-    hata() { this.seri = 0; this.hataSay++; this.hiz = Math.max(0.6, this.hiz * 0.88); this.goster(); },
-    ilerle(dt) { this.hiz = Math.min(4, this.hiz * Math.exp(0.011 * dt)); this.baslangic += dt; if (this.set) this.set("hiz", this.hiz.toFixed(1) + "×"); },
+    hata() { this.seri = 0; this.hataSay++; this.hiz = Math.max(0.75, this.hiz * 0.88); this.goster(); },
+    ilerle(dt) { this.hiz = Math.min(4, this.hiz * Math.exp(0.011 * dt)); this.enHiz = Math.max(this.enHiz, this.hiz); this.baslangic += dt; if (this.set) this.set("hiz", this.hiz.toFixed(1) + "×"); },
     goster(set) { if (set) this.set = set; if (!this.set) return; this.set("puan", this.puan); this.set("kombo", "×" + this.carpan() + (this.seri ? " (" + this.seri + ")" : "")); this.set("hiz", this.hiz.toFixed(1) + "×"); },
     bagla(set) { this.set = set; this.goster(); return this; },
     bitir(saha, satir) {
-      save.oyunHiz = save.oyunHiz ? save.oyunHiz * 0.5 + this.hiz * 0.5 : this.hiz;
-      oyunBitis(saha, id, zor, this.puan, (satir ? satir + " • " : "") + "en uzun seri " + this.enSeri + " • son hız " + this.hiz.toFixed(1) + "×");
+      const h = Math.max(this.enHiz, this.hiz); /* ulaşılan en yüksek hız: bir sonraki oyunun başlangıcını etkiler */
+      save.oyunHiz = save.oyunHiz ? save.oyunHiz * 0.5 + h * 0.5 : h;
+      oyunBitis(saha, id, zor, this.puan, (satir ? satir + " • " : "") + "en uzun seri " + this.enSeri + " • en yüksek hız " + h.toFixed(1) + "×");
     }
   };
   return m;
