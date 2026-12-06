@@ -137,19 +137,19 @@ window.ILK = (function () {
       '<div class="btns"><button onclick="ILK.kapat()">← Profil</button><button class="primary" onclick="ILK.tekrarYaz()">Yeniden yaz (Enter)</button></div>');
     const A = coz(I.d, I.engelle), Bv = coz(B.d, I.engelle);
     const t = Math.max(A.length ? A[A.length - 1][0] : 0, Bv.length ? Bv[Bv.length - 1][0] : 0);
-    OY = { A, B: Bv, t, hiz: 1, oyn: false, raf: 0, bas: 0, basT: 0 };
+    OY = { A, B: Bv, m: I.metin, eng: !!I.engelle, t, hiz: 1, oyn: false, raf: 0, bas: 0, basT: 0 };
     const cb = document.getElementById("ilkCubuk"); cb.max = t; cb.value = t;
     window.addEventListener("keydown", oynTus);
     ciz(t);
   }
   function kutu(id, ev, z) {
-    const m = save.ilk.metin, n = m.length, d = new Array(n).fill(0);
+    const el = document.getElementById(id); if (!el || !OY) return null;
+    const m = OY.m, n = m.length, d = new Array(n).fill(0);
     let pos = 0, err = false, i = 0;
-    for (; i < ev.length; i++) { const [t, ok, p] = ev[i]; if (t > z) break; if (ok) { d[p] = d[p] || 1; pos = p + 1; err = false; } else if (save.ilk.engelle) { err = true; pos = p; } else { d[p] = 2; pos = p + 1; } }
+    for (; i < ev.length; i++) { const [t, ok, p] = ev[i]; if (t > z) break; if (ok) { d[p] = d[p] || 1; pos = p + 1; err = false; } else if (OY.eng) { err = true; pos = p; } else { d[p] = 2; pos = p + 1; } }
     const bitti = i >= ev.length;
     let h = "";
     for (let k = 0; k < n; k++) h += '<span class="' + (k < pos ? (d[k] === 2 ? "bad" : "done") : k === pos && !bitti ? "cur" + (err ? " err" : "") : "") + '">' + (m[k] === " " ? "&nbsp;" : m[k]) + "</span>";
-    const el = document.getElementById(id); if (!el) return null;
     el.innerHTML = h;
     const c = el.querySelector(".cur") || el.children[Math.min(pos, n - 1)]; if (c) el.scrollTop = Math.max(0, c.offsetTop - el.clientHeight / 3);
     return bitti ? "bitti · " + sureStr(ev.length ? ev[ev.length - 1][0] / 1000 : 0) : Math.round(pos / n * 100) + "%";
