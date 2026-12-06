@@ -17,7 +17,7 @@ const AKILLI_SIRA = "aeinrlıkdmyutsboüşzgçhğvcpöfj";
 const AKILLI_BASLANGIC = 6;          /* ilk açık harf sayısı: a e i n r l */
 const AKILLI_ASGARI = 15;            /* bir harfin ölçülmesi için gereken doğru vuruş */
 const AKILLI_DOGRULUK = 0.94;        /* açılma için gereken doğruluk */
-const harfMi = c => !!c && AKILLI_SIRA.includes(c);
+const akHarfMi = c => !!c && AKILLI_SIRA.includes(c);
 
 function akilliVeri() {
   if (!save.hiz) save.hiz = { tus: {}, ikili: {} };
@@ -41,10 +41,10 @@ window.addEventListener("keydown", e => {
   const dogru = trLower(e.key) === want, ilk = !S.err;
   let dt = !yeniTur && AOLC.iyi ? simdi - AOLC.son : 0;
   if (dt > 2500) dt = 0; /* duraklama: süreye sayma */
-  if (ilk && harfMi(want)) {
+  if (ilk && akHarfMi(want)) {
     const { H } = akilliVeri();
     akilliEkle(H.tus, want, dogru, dt);
-    if (harfMi(prev) && !yeniTur && AOLC.iyi) akilliEkle(H.ikili, prev + want, dogru, dt);
+    if (akHarfMi(prev) && !yeniTur && AOLC.iyi) akilliEkle(H.ikili, prev + want, dogru, dt);
   }
   AOLC.son = simdi; AOLC.S = S; AOLC.iyi = dogru && ilk;
 }, true);
