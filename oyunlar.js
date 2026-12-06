@@ -128,9 +128,22 @@ function oyunKur(alan, id, zor, statlar, h) {
     if (e.key === "Escape") { oyunlar(); return; }
     if (e.key === "Tab") { e.preventDefault(); oyunBaslat(id); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || (e.key.length !== 1 && e.key !== "Backspace" && e.key !== "Enter")) return;
+    if (e.target === inp && e.key.length === 1) return; /* dokunmatik klavye: harfi input olayı işler */
     e.preventDefault(); if (fn) fn(e);
   };
   window.addEventListener("keydown", tus);
+  /* Telefon/tablet: gizli bir kutu ile ekran klavyesi açılır, yazılan harfler oyuna gider */
+  let inp = null;
+  if (window.matchMedia && matchMedia("(pointer:coarse)").matches) {
+    inp = document.createElement("input");
+    inp.setAttribute("autocapitalize", "off"); inp.setAttribute("autocomplete", "off"); inp.setAttribute("autocorrect", "off"); inp.spellcheck = false;
+    inp.style.cssText = "position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0";
+    alan.style.position = "relative"; alan.appendChild(inp);
+    inp.addEventListener("input", () => { const v = inp.value; inp.value = ""; for (const ch of v) if (fn) fn({ key: ch, preventDefault() {} }); });
+    alan.addEventListener("click", () => inp.focus({ preventScroll: true }));
+    setTimeout(() => inp.focus({ preventScroll: true }), 50);
+    alan.lastElementChild.previousElementSibling.textContent = "Klavye açılmazsa oyun alanına dokun";
+  }
   return { saha, set: (k, v) => { const e = alan.querySelector('[data-s="' + k + '"]'); if (e) e.textContent = v; }, tus: f => { fn = f; }, son: () => window.removeEventListener("keydown", tus) };
 }
 function oyunBitis(saha, id, zor, skor, satir) {

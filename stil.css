@@ -108,3 +108,5 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:18px}
 nav.top{gap:2px}
 nav button.tab{padding:8px 9px!important;font-size:.92rem}
 .logo{font-size:.95rem;white-space:nowrap}
+/* Oyunlar: telefonda üst bilgi kutuları küçük ve tek satıra yakın, oyun alanı ekranda kalsın */
+@media (max-width:600px){#oyunAlan .statbar{gap:5px;margin-bottom:8px}#oyunAlan .stat{min-width:0;flex:1 1 22%;padding:5px 3px;border-radius:10px}#oyunAlan .stat b{font-size:.95rem}#oyunAlan .stat span{font-size:.65rem}}
