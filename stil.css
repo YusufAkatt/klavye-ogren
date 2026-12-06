@@ -146,3 +146,16 @@ nav button.tab{padding:8px 9px!important;font-size:.92rem}
 .anMerd div.ok{background:rgba(169,232,196,.35)}.anMerd div.no{background:rgba(255,154,168,.28)}
 .anMerd span{font-size:.65rem;color:var(--muted);transform:translateY(14px)}
 .anSay{font-size:4rem;font-weight:600;text-align:center;margin:10px 0}
+/* Yanlış parmak uyarısı (parmak-uyari.js) */
+.pu-not{color:#ffd59a}
+.eller.dikkat .el-p.on{animation-duration:.5s}
+.pu-tuslar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pu-tus{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:8px 10px}
+.pu-tus b{font-size:1.2rem}.pu-tus small{color:var(--muted);font-size:.72rem}
+.pu-tus.on{background:rgba(255,255,255,.85);color:#10162a}.pu-tus.on small{color:#10162a}
+.pu-acik{text-align:center;margin:6px 0 0}
+[data-tema="acik"] .el-p,[data-tema="acik"] .el-avuc{fill:#e6eaf3;stroke:rgba(20,30,60,.25)}
+[data-tema="acik"] .el-p.on{fill:#3a4c86;stroke:#3a4c86}
+[data-tema="acik"] .el-uc.on{fill:#fff}
+[data-tema="acik"] .el-etiket rect{fill:#3a4c86}[data-tema="acik"] .el-etiket text{fill:#fff}
+[data-tema="acik"] .pu-not{color:#a0600a}
