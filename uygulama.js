@@ -214,7 +214,7 @@ function tusBas(e) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
   e.preventDefault();
   if (!S.bas) { S.bas = Date.now(); S.tm = setInterval(istat, 250); }
-  const want = S.metin[S.pos], dogru = e.key === want;
+  const want = S.metin[S.pos], dogru = S.duyarsiz ? trLower(e.key) === trLower(want) : e.key === want;
   const ist = S.tusIst[trLower(want)] || (S.tusIst[trLower(want)] = { n: 0, w: 0 }); ist.n++;
   const tuşEl = keyEl(trLower(e.key));
   if (tuşEl) { tuşEl.classList.add("press"); setTimeout(() => tuşEl.classList.remove("press"), 110); }
@@ -376,13 +376,21 @@ function dersBaslat(i, a) {
 
 /* ---------- Seviye tespiti ---------- */
 function seviyeBaslat() {
-  sayfa("dersler", '<section class="panel glass" style="text-align:center"><h1>Seviye tespiti</h1><p>Aşağıdaki kısa metni bildiğin kadar hızlı ve doğru yaz. Klavye çizimi gizli olacak. Hatalı tuşta durmaz, süre 90 saniye.</p>' +
+  sayfa("dersler", '<section class="panel glass" style="text-align:center"><h1>Seviye tespiti</h1><p>Aşağıdaki kısa metni bildiğin kadar hızlı ve doğru yaz. Klavye çizimi gizli olacak. Büyük/küçük harf ve noktalama yok, sadece küçük harfler. Hatalı tuşta durmaz. Süre 2 dakika; metin bitince test de biter.</p>' +
     '<p class="muted">Hiç bilmiyorsan sorun değil: bildiğin kadar yaz ya da baştan başla.</p>' +
     '<div class="btns"><button onclick="gezin(\'home\')">← Geri</button><button class="primary" onclick="seviyeYaz()">Başla</button></div></section>');
 }
+/* Seviye testi metni: küçük harf, noktalamasız, 2 dakikada bitmeyecek uzunlukta (~1800 karakter). */
+function seviyeMetniUret() {
+  const temiz = t => trLower(String(t)).replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+  const havuz = shuffle((IC.cumleler || []).concat(IC.paragraflar || []).map(temiz).filter(x => x.length > 10));
+  let m = ""; for (const c of havuz) { if (m.length >= 1800) break; m += (m ? " " : "") + c; }
+  while (m.length < 1800) m += " " + temiz(IC.seviyeMetni);
+  return m.trim();
+}
 function seviyeYaz() {
   sonBaslat = seviyeYaz;
-  yazBaslat({ metin: IC.seviyeMetni, mod: "sinav", sure: 90, engelle: false, klavye: false, cik: () => gezin("home"),
+  yazBaslat({ metin: seviyeMetniUret(), duyarsiz: true, mod: "sinav", sure: 120, engelle: false, klavye: false, cik: () => gezin("home"),
     bitti: s => {
       const sv = IC.seviyeler.find(x => s.wpm >= x.wpm && s.acc >= x.acc) || IC.seviyeler[IC.seviyeler.length - 1];
       save.seviye = { wpm: s.wpm, acc: s.acc, ad: sv.ad, id: sv.id }; save.atladi = false;
