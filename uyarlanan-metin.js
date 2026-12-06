@@ -23,6 +23,7 @@
 
   /* ---------- Havuz ve metin ---------- */
   let onbellek = {};
+  window.addEventListener("kutuphane", () => { onbellek = {}; }); /* büyük kelime kütüphanesi yüklenince havuzu yenile */
   function havuz(tur, izin) {
     const ad = tur + "|" + (izin || "");
     if (onbellek[ad]) return onbellek[ad];

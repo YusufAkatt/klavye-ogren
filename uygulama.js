@@ -14,8 +14,26 @@ const $ = s => document.querySelector(s);
 const app = $("#app");
 const trLower = s => s.toLocaleLowerCase("tr");
 const trUpper = s => s.toLocaleUpperCase("tr");
-const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const rnd = a => a[Math.floor(Math.random() * a.length)];
+/* Son gelenler: yakın zamanda yazılan kelimeler/cümleler hatırlanır, karıştırmada sona atılır (tekrar azalsın) */
+const SON = (function () {
+  let d = { k: [], m: "" }; try { d = Object.assign(d, JSON.parse(localStorage.getItem("onparmak_son") || "{}")); } catch (e) {}
+  if (!Array.isArray(d.k)) d.k = []; if (typeof d.m !== "string") d.m = "";
+  const set = new Set(d.k); let zam = null;
+  const yaz = () => { clearTimeout(zam); zam = setTimeout(() => { try { localStorage.setItem("onparmak_son", JSON.stringify(d)); } catch (e) {} }, 500); };
+  const ekle = w => { if (!w || w.length < 2 || set.has(w)) return; set.add(w); d.k.push(w); while (d.k.length > 3000) set.delete(d.k.shift()); };
+  return {
+    var(x) { if (x && typeof x === "object") x = x.m; if (typeof x !== "string" || x.length < 2) return false; return x.includes(" ") ? d.m.includes(x) : set.has(x); },
+    ekle(w) { ekle(w); yaz(); },
+    metin(t) { t = String(t || ""); if (!t) return; t.split(/\s+/).forEach(ekle); d.m = (d.m + " | " + t).slice(-8000); yaz(); },
+    sayi: () => d.k.length
+  };
+})();
+const shuffle = a => {
+  a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (a.length > 1) { const t = [], s = []; for (const x of a) (SON.var(x) ? s : t).push(x); if (t.length && s.length) a = t.concat(s); }
+  return a;
+};
+const rnd = a => { let x; for (let i = 0; i < 4; i++) { x = a[Math.floor(Math.random() * a.length)]; if (a.length < 8 || !SON.var(x)) break; } return x; };
 
 /* ---------- Parmaklar ---------- */
 const FINGERS = {
@@ -179,6 +197,7 @@ function yazBaslat(o) {
   /* o: {metin, mod:'ders'|'pratik'|'sinav', sure:saniye|null, engelle, klavye, izinli, baslik, cik:fn, bitti:fn(sonuc)} */
   yazDurdur();
   if (o.mod !== "sinav") o = Object.assign({}, o, { metin: duz(o.metin) }); /* ders/pratik: küçük harf, noktalamasız */
+  if (o.mod !== "sinav") SON.metin(o.metin);
   S = Object.assign({ pos: 0, durum: [], dogru: 0, yanlis: 0, bas: null, tm: null, err: false, tusIst: {}, seri: [], sonOrnek: 0, yanlisTus: null, karisik: {} }, o);
   const kb = o.klavye;
   app.innerHTML = '<section class="panel glass">' + (o.etiket ? '<div class="muted" style="text-align:center;margin-bottom:6px">' + o.etiket + "</div>" : "") +

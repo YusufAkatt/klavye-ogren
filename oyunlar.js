@@ -21,8 +21,11 @@ function oyunSeviyeBilgi() {
 const oyunUyum = () => ({ x: 1, iyi() { this.x = Math.min(1.4, this.x * 1.012); }, kotu() { this.x = Math.max(0.7, this.x * 0.9); } });
 function oyunRastgele(hav) {
   const z = zayifTuslar().map(x => x.k);
-  if (z.length && Math.random() < 0.4) { const a = hav.filter(w => [...w].some(c => z.includes(c))); if (a.length) return a[Math.floor(Math.random() * a.length)]; }
-  return hav[Math.floor(Math.random() * hav.length)];
+  let w;
+  if (z.length && Math.random() < 0.4) { const a = hav.filter(w => [...w].some(c => z.includes(c))); if (a.length) w = rnd(a); }
+  if (!w) w = rnd(hav);
+  if (w) SON.ekle(w); /* oyunda gelen kelime de "son gelenler"e yazılır, hemen tekrar gelmez */
+  return w;
 }
 
 function skorKaydet(id, z, skor) {
