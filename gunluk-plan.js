@@ -345,7 +345,16 @@
 
   /* Drive birleştirmesinde yeni ayar kaybolmasın */
   const eskiBirlestir = window.birlestir;
-  window.birlestir = function (u) { eskiBirlestir(u); if (save.ayar.isinmaSor === undefined) save.ayar.isinmaSor = true; };
+  window.birlestir = function (u) { eskiBirlestir(u); if (save.ayar.isinmaSor === undefined) save.ayar.isinmaSor = true; planTazele(); };
+  /* Drive'dan ya da başka sekmeden gelen ilerleme planı da güncellesin: sync/odak sonrası yeniden değerlendir ve çiz */
+  function planTazele() {
+    if (!save.plan || save.plan.gun !== bugun()) { if (document.getElementById("planPanel") && !S && !ZS) { aktif === "home" ? home() : aktif === "profil" ? profil() : 0; } return; }
+    if (senkron(save.plan)) store();
+    if (!S && !ZS) planCiz();
+  }
+  window.addEventListener("focus", () => setTimeout(planTazele, 50));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(planTazele, 50); });
+  setInterval(planTazele, 15000);
 
   if (aktif === "home" && !S && !ZS) home();
 })();
