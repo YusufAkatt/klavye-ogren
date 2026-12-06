@@ -222,6 +222,7 @@ function tusBas(e) {
   if (!S.bas) { S.bas = Date.now(); S.tm = setInterval(istat, 250); }
   const want = S.metin[S.pos], dogru = trLower(e.key) === trLower(want); /* büyük/küçük harf önemsiz */
   if (window.KY) KY.tus(S, trLower(e.key), dogru);
+  if (window.analizTus) analizTus(want, dogru);
   const ist = S.tusIst[trLower(want)] || (S.tusIst[trLower(want)] = { n: 0, w: 0 }); ist.n++;
   const tuşEl = keyEl(trLower(e.key));
   if (tuşEl) { tuşEl.classList.add("press"); setTimeout(() => tuşEl.classList.remove("press"), 110); }
@@ -248,9 +249,11 @@ function bitir() {
   Object.keys(save.tusGun).sort().slice(0, -45).forEach(k => delete save.tusGun[k]);
   gunEkle();
   if (window.KY) KY.bitir(S, sonuc);
+  const ak = window.analizBitir ? analizBitir(S) : null;
   const b = S.bitti; yazDurdur();
   if (b) b(sonuc);
   if (window.KY) KY.modalEk();
+  if (ak) ak();
   store();
 }
 
@@ -676,6 +679,7 @@ function analiz() {
   h += '<section class="panel glass"><h2>Zayıf tuşlar</h2>' + (z.length
     ? '<table><tr><th>Tuş</th><th>Vuruş</th><th>Hata</th><th>Oran</th><th>En çok karıştırdığın</th></tr>' + z.map(x => "<tr><td><b>" + x.k.toUpperCase() + "</b></td><td>" + x.n + "</td><td>" + x.w + "</td><td>%" + Math.round(x.oran * 100) + "</td><td>" + enKarisan(x.k) + "</td></tr>").join("") + '</table><div class="btns" style="justify-content:flex-start"><button class="primary" onclick="zayifBaslat()">Bu tuşlara özel çalış</button></div>'
     : '<p class="muted">Henüz belirgin bir zayıf tuşun yok. Biraz daha yazdıkça burada görünür.</p>') + "</section>";
+  if (window.analizEkHTML) h += analizEkHTML();
   sayfa("analiz", h);
 }
 
