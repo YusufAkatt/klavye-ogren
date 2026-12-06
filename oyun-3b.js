@@ -11,7 +11,7 @@ function webglVar() { try { const c = document.createElement("canvas"); return !
 /* Cam kırıcı: Smash Hit tarzı. Kamera tünelde ilerler, önüne cam kapılar çıkar,
    camlardaki kelimeyi yazınca cam kırılır; yazamazsan çarparsın. */
 OYUNLAR.push({
-  id: "cam3d", ad: "Cam kırıcı (3B)", aciklama: "Tünelde ilerlerken önüne camlar çıkar. Camdaki kelimeyi yazıp kır, yoksa çarparsın. Fiziksel klavye gerekir.",
+  id: "cam3d", ad: "Cam kırıcı (3B)", aciklama: "Tünelde ilerlerken önüne camlar çıkar. Camdaki kelimeyi yazıp kır, yoksa çarparsın. Gittikçe hızlanır, hata yapınca yavaşlar.",
   baslat(zor, alan) {
     const uyari = m => { alan.innerHTML = '<div style="text-align:center;padding:30px"><h2>3B oyun açılamadı</h2><p class="muted">' + m + '</p><div class="btns" style="justify-content:center"><button onclick="oyunlar()">Oyunlar</button></div></div>'; };
     if (!webglVar()) { uyari("Tarayıcın veya cihazın WebGL desteği yok ya da kapalı. Diğer oyunlar çalışmaya devam eder."); return null; }
@@ -21,12 +21,15 @@ OYUNLAR.push({
     return () => { iptal = true; temizle(); };
 
     function kur() {
-      const P = { kolay: { v: 9, cps: 2.2, can: 5, max: 6 }, orta: { v: 12, cps: 3.4, can: 4, max: 8 }, zor: { v: 15, cps: 5, can: 3, max: 10 } }[zor], H = 440;
-      const K = oyunKur(alan, "cam3d", zor, [["skor", "Skor", 0], ["can", "Can", "♥".repeat(P.can)], ["bol", "Bölüm", 1], ["car", "Çarpan", "x1"]], H);
-      const zayif = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || alan.clientWidth < 600, W = K.saha.clientWidth || 600;
+      const P = { kolay: { v: 9, cps: 2.2, can: 5, max: 6 }, orta: { v: 12, cps: 3.4, can: 4, max: 8 }, zor: { v: 15, cps: 5, can: 3, max: 10 } }[zor];
+      const dar = alan.clientWidth < 600, H = dar ? 340 : 440;
+      const m = oyunMotor("cam3d", zor), K = oyunKur(alan, "cam3d", zor, [...m.statlar(), ["can", "Can", "♥".repeat(P.can)], ["bol", "Bölüm", 1]], H); m.bagla(K.set);
+      /* telefon / zayıf cihaz: düşük çözünürlük, az parçacık; oyun sırasında kare hızı düşerse kalite kendiliğinden azalır */
+      let zayif = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || dar || matchMedia("(pointer:coarse)").matches;
+      const W = K.saha.clientWidth || 600;
       let renderer;
       try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" }); } catch (e) { K.son(); uyari("3B görüntü başlatılamadı."); return () => {}; }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, zayif ? 1 : 1.5)); renderer.setSize(W, H);
+      let pr = Math.min(window.devicePixelRatio || 1, zayif ? 1 : 1.5); renderer.setPixelRatio(pr); renderer.setSize(W, H);
       K.saha.appendChild(renderer.domElement);
       const scene = new THREE.Scene(); scene.background = new THREE.Color(); scene.fog = new THREE.Fog(0x000000, 22, 92);
       const cam = new THREE.PerspectiveCamera(75, W / H, 0.1, 130);
@@ -49,9 +52,9 @@ OYUNLAR.push({
       const dGeo = new THREE.PlaneGeometry(1, 1), kenarGeo = new THREE.EdgesGeometry(dGeo), kenarMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
       const parcaGeo = new THREE.BufferGeometry(); parcaGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, 0.28, 0, -0.22, -0.18, 0, 0.24, -0.16, 0]), 3));
       /* durum */
-      const uy = oyunUyum(), HAV = {};
-      let kapilar = [], patlar = [], skor = 0, can = P.can, seri = 0, kapiSay = 0, kelSay = 0, sure = 0, sayac = 1.6, hedef = null, yaz = "", sarsi = 0, bitti = false, raf = 0, son = performance.now(), bekle = false;
-      const hud = () => { K.set("skor", skor); K.set("can", "♥".repeat(Math.max(0, can))); K.set("bol", bol); K.set("car", "x" + (1 + Math.min(4, Math.floor(seri / 3)))); };
+      const HAV = {};
+      let kapilar = [], patlar = [], can = P.can, kapiSay = 0, kelSay = 0, sure = 0, sayac = 1.6, hedef = null, yaz = "", sarsi = 0, bitti = false, raf = 0, son = performance.now(), bekle = false;
+      const hud = () => { K.set("can", "♥".repeat(Math.max(0, can))); K.set("bol", bol); };
       const kat = document.createElement("div"); kat.style.cssText = "position:absolute;inset:0;pointer-events:none"; K.saha.appendChild(kat);
       const flas = document.createElement("div"); flas.style.cssText = "position:absolute;inset:0;background:rgba(255,80,100,.38);opacity:0;transition:opacity .35s"; kat.appendChild(flas);
       const afis = document.createElement("div"); afis.style.cssText = "position:absolute;left:0;right:0;top:36%;text-align:center;font:600 2rem system-ui;letter-spacing:6px;opacity:0;transition:opacity .5s;text-shadow:0 2px 12px rgba(0,0,0,.6)"; kat.appendChild(afis);
@@ -89,7 +92,7 @@ OYUNLAR.push({
         }
         const kar = tiles.reduce((a, t) => a + t.w.length, 0);
         kapilar.push({ gr, tiles, son: kapiSay % 8 === 0 });
-        sayac = kar / (P.cps * uy.x) * 1.12 + 0.9;
+        sayac = kar / (P.cps * m.hiz) * 1.12 + 0.9 / Math.sqrt(m.hiz);
       }
       function patlat(t, gr, renk, kuvvet) {
         const dep = zayif ? 28 : 60, p = new Float32Array(dep * 3), v = new Float32Array(dep * 3), cg = new THREE.BufferGeometry();
@@ -103,9 +106,16 @@ OYUNLAR.push({
       }
       function kapiKir(t, gr, renk, kuvvet) { t.kirik = true; gr.remove(t.mesh); gr.remove(t.sp); patlat(t, gr, renk, kuvvet); t.tex.dispose(); t.sp.material.dispose(); t.mat.dispose(); if (hedef === t) { hedef = null; yaz = ""; } }
       function bolumGec() { bol++; tema(); can = Math.min(P.can, can + 1); sayac += 1.6; duyur("BÖLÜM " + bol); hud(); }
+      /* kare hızı izleme: yavaşsa çözünürlüğü ve efektleri düşür */
+      let kSay = 0, kTop = 0;
+      const kalite = dt => {
+        kSay++; kTop += dt; if (kSay < 60) return;
+        const ort = kTop / kSay; kSay = 0; kTop = 0;
+        if (ort > 0.024 && pr > 0.6) { pr = Math.max(0.6, pr - 0.25); renderer.setPixelRatio(pr); boyut(); zayif = true; }
+      };
       function dongu(t) {
-        const dt = Math.min(0.1, (t - son) / 1000); son = t; sure += dt;
-        const v = P.v * (1 + 0.07 * (bol - 1)) * uy.x;
+        const dt = Math.min(0.1, (t - son) / 1000); son = t; sure += dt; kalite(dt);
+        m.ilerle(dt); const v = P.v * m.hiz;
         gt.offset.y += v * dt / 4;
         for (const s of sutunlar) { s.position.z += v * dt; if (s.position.z > 3) s.position.z -= 192; }
         const a = yg.attributes.position.array; for (let i = 0; i < N; i++) { a[i * 3 + 2] += v * 1.6 * dt; if (a[i * 3 + 2] > 2) a[i * 3 + 2] -= 122; } yg.attributes.position.needsUpdate = true;
@@ -113,8 +123,8 @@ OYUNLAR.push({
         for (const k of kapilar.slice()) {
           k.gr.position.z += v * dt;
           if (k.gr.position.z >= -0.9) { /* çarpma */
-            const kalan = k.tiles.filter(x => !x.kirik); kalan.forEach(x => kapiKir(x, k.gr, 0xff6b7d, 1.6)); ses("carp"); can--; seri = 0; uy.kotu(); sarsi = 0.6; flas.style.opacity = 1; setTimeout(() => { flas.style.opacity = 0; }, 90); hud();
-            if (can <= 0) { bitti = true; son3(); oyunBitis(K.saha, "cam3d", zor, skor, kelSay + " cam kırdın • bölüm " + bol); return; }
+            const kalan = k.tiles.filter(x => !x.kirik); kalan.forEach(x => kapiKir(x, k.gr, 0xff6b7d, 1.6)); ses("carp"); can--; m.hata(); sarsi = 0.6; flas.style.opacity = 1; setTimeout(() => { flas.style.opacity = 0; }, 90); hud();
+            if (can <= 0) { bitti = true; son3(); m.bitir(K.saha, kelSay + " cam kırdın • bölüm " + bol); return; }
           }
           if (k.tiles.every(x => x.kirik)) { scene.remove(k.gr); kapilar = kapilar.filter(x => x !== k); if (k.son) bolumGec(); }
         }
@@ -131,13 +141,14 @@ OYUNLAR.push({
         renderer.render(scene, cam); raf = requestAnimationFrame(dongu);
       }
       K.tus(e => {
-        if (bitti || !kapilar.length) return; const c = trLower(e.key), g = kapilar[0];
-        if (hedef) { if (hedef.w[yaz.length] === c) { yaz += c; if (yaz === hedef.w) kir(); else dokuCiz(hedef); } else { seri = 0; hud(); } return; }
+        if (bitti || !kapilar.length || e.key.length !== 1) return; /* boşluk, Enter, Backspace sayılmaz */
+        const c = trLower(e.key), g = kapilar[0]; if (!/^\p{L}$/u.test(c)) return; /* noktalama ve rakam yok sayılır, hata değildir */
+        if (hedef) { if (hedef.w[yaz.length] === c) { yaz += c; if (yaz === hedef.w) kir(); else dokuCiz(hedef); } else m.hata(); return; }
         const aday = g.tiles.filter(x => !x.kirik && x.w[0] === c).sort((p, q) => p.mesh.position.x - q.mesh.position.x)[0];
-        if (aday) { hedef = aday; yaz = c; if (aday.w === c) kir(); else dokuCiz(aday); }
+        if (aday) { hedef = aday; yaz = c; if (aday.w === c) kir(); else dokuCiz(aday); } else m.hata();
       });
       function kir() {
-        const t = hedef, g = kapilar[0]; seri++; kelSay++; skor += t.w.length * 10 * (1 + Math.min(4, Math.floor(seri / 3))); uy.iyi();
+        const t = hedef, g = kapilar[0]; kelSay++; m.dogru(t.w.length);
         kapiKir(t, g.gr || g, new THREE.Color().setHSL(t.hue, 0.7, 0.7), 1); ses("kir"); hud();
       }
       const boyut = () => { const w = K.saha.clientWidth || W; renderer.setSize(w, H); cam.aspect = w / H; cam.updateProjectionMatrix(); };
