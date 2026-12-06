@@ -1,0 +1,16 @@
+/* pratik-modlar.js görünümleri: önden okuma, hafızadan yazma, kayan şerit */
+.pm-acik{margin:2px 0 8px;font-size:.86rem}
+.text .pm-gizli{color:transparent!important;background:none!important}
+.text .pm-harfsiz{color:transparent!important}
+/* kayan şerit: tek satır, imleç sabit, metin kayar */
+.text.pm-serit{max-height:none;overflow:hidden;white-space:nowrap;padding:22px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.pm-serit-ic{position:relative;display:inline-block;white-space:nowrap;transition:transform .12s ease-out;will-change:transform}
+.pm-serit-ic span{display:inline-block}
+.pm-serit-ic .done{opacity:.55}
+.text .pm-tempo{box-shadow:inset 0 -2px 0 var(--accent,#9fb4ff)}
+/* hafızadan yazma: kalan süre çubuğu */
+.pm-bar{height:3px;border-radius:3px;background:var(--glass2,rgba(255,255,255,.08));overflow:hidden;margin:0 0 8px}
+.pm-bar i{display:block;height:100%;background:var(--accent,#9fb4ff);transform-origin:left;animation:pmBar linear forwards}
+.pm-bar.bitti i{animation:none;transform:scaleX(0)}
+@keyframes pmBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.pm-not{text-align:center;margin:0 0 8px;font-size:.9rem}
