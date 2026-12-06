@@ -112,7 +112,7 @@
       return { gun: bugun(), tur, dk, plato: p, adimlar: A };
     }
     const ilk = ALL.findIndex((l, i) => !save.done[l.id] && acik(i));
-    if (ilk >= 0) ekle("ders", "Ders: " + ALL[ilk].baslik, ALL[ilk].bolum.baslik + ". Sıradaki dersin.", 5, { i: ilk });
+    if (ilk >= 0) ekle("ders", "Ders: " + ALL[ilk].baslik, ALL[ilk].bolum.baslik + ". Sıradaki dersin.", 5, { id: ALL[ilk].id });
     else ekle("zabit", "Zabıt provası", "Tüm dersler bitti. Sınav koşullarında bir deneme.", 5);
     if (z.length >= 2) ekle("zayif", "Zayıf tuşlar", "En çok hata yaptığın tuşlar: " + z.slice(0, 3).map(x => x.k.toUpperCase()).join(", ") + ".", 3);
     if (acc < 94) ekle("dogruluk", "Doğruluk turu", "Son doğruluğun %" + acc + ". Yavaş yaz, hatasız yazmaya odaklan.", 3);
@@ -123,8 +123,51 @@
     ekle("test", "Hız ölçümü", izinTam() ? "Öğrendiğin harflerle 1 dakikalık ölçüm." : "1 dakikalık hız testi. Gelişimini takip eder.", 1);
     return { gun: bugun(), tur, dk, plato: null, adimlar: A };
   }
+  /* Plan adımlarını gerçek ilerlemeyle eşitle: ders/test/pratik nereden yapılırsa yapılsın bugünkü kayıtlardan tamamlanmış sayılır. */
+  const bugunBas = () => new Date(bugun() + "T00:00:00").getTime();
+  const dersIdx = x => {
+    if (x.id) return idxOf(x.id);
+    const ad = String(x.ad || "").replace(/^Ders: /, ""), j = ALL.findIndex(l => l.baslik === ad); /* eski kayıt: ada göre bul */
+    if (j >= 0) { x.id = ALL[j].id; return j; }
+    return -1;
+  };
+  function bugunKayit(t0, f) { return save.gecmis.find(g => g.t >= t0 && f(g)); }
+  function senkron(P) {
+    const t0 = bugunBas(); let degisti = false;
+    P.adimlar.forEach(x => {
+      if (x.tur === "ders") {
+        let i = dersIdx(x);
+        const sonraki = () => ALL.findIndex((l, j) => !save.done[l.id] && acik(j));
+        const yenile = j => { x.id = ALL[j].id; delete x.i; x.ad = "Ders: " + ALL[j].baslik; x.a = ALL[j].bolum.baslik + ". Sıradaki dersin."; degisti = true; };
+        if (i < 0) { const j = sonraki(); if (j >= 0) yenile(j); return; }
+        if (x.ad !== "Ders: " + ALL[i].baslik) { x.ad = "Ders: " + ALL[i].baslik; x.a = ALL[i].bolum.baslik + ". Sıradaki dersin."; degisti = true; }
+        const d = save.done[ALL[i].id];
+        if (d && d.t >= t0) { if (x.durum !== 1) { x.durum = 1; x.wpm = d.wpm; x.acc = d.acc; degisti = true; } }
+        else if (d && !x.durum) { const j = sonraki(); if (j >= 0) yenile(j); else { x.durum = 1; degisti = true; } } /* dersi bugünden önce bitirmiş: sıradakine geç */
+        return;
+      }
+      if (x.durum) return;
+      const ad = g => g.ad || "", yeterli = g => (g.sn || 0) >= x.dk * 60 * 0.6;
+      const eslesme = {
+        isinma: g => g.ad === "Isınma",
+        zabit: g => /^Zabıt/.test(ad(g)),
+        zayif: g => /^Zayıf|^Plan: zayıf/.test(ad(g)),
+        test: g => g.ad === "Hız testi" || g.ad === "Plan: hız ölçümü",
+        sprint: g => /patlama|merdiven/i.test(ad(g)),
+        dogruluk: g => /^Plan: doğruluk|hatasız/.test(ad(g)),
+        akici: g => /^Plan: akıcı/.test(ad(g)) || (/^Pratik/.test(ad(g)) && yeterli(g)),
+        zorlar: g => /^Plan: zor|^Zayıf/.test(ad(g)),
+        ritim: g => /^Plan: ritim/.test(ad(g)),
+        kor: g => /^Plan: kör|kör/.test(ad(g))
+      }[x.tur];
+      const g = eslesme && bugunKayit(t0, eslesme);
+      if (g || (x.tur === "isinma" && save.isinmaT >= t0)) { x.durum = 1; if (g && g.wpm != null) { x.wpm = g.wpm; x.acc = g.acc; } degisti = true; }
+    });
+    return degisti;
+  }
   function plan() {
     if (!save.plan || save.plan.gun !== bugun() || !save.plan.adimlar) { save.plan = planUret("normal"); store(); }
+    if (senkron(save.plan)) store();
     return save.plan;
   }
   window.planYenile = function (tur) {
@@ -205,7 +248,7 @@
         sonBaslat = () => planAdim(k);
         return;
       case "ders":
-        PA = k; dersAc(x.i); return;
+        PA = k; { const i = dersIdx(x); dersAc(i >= 0 ? i : x.i); } return;
       case "zabit":
         PA = k; gezin("zabit"); PA = k; return;
       case "zayif": {
@@ -275,6 +318,7 @@
         }, 30);
       }
     }
+    if (save.plan && save.plan.gun === bugun()) { try { senkron(save.plan); } catch (e) {} setTimeout(planCiz, 0); }
     return r;
   };
   const eskiGezin = window.gezin;
