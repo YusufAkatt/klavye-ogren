@@ -51,11 +51,38 @@ function kacanBul(metinStr, pos, A) {
   const med = sure.length >= 4 ? sure[Math.floor(sure.length / 2)] : 0;
   biten.forEach(x => { if (med && x.hk && x.w.length >= 3 && x.hk > med * 1.7 && x.hk * x.w.length < AE_ESIK * 3) x.yavas = true; });
   const temiz = w => (typeof duz === "function" ? duz(w) : trLower(w));
+  kelimeKaydet(biten, temiz);
   const gor = new Set(), out = [];
   biten.filter(x => x.hata).concat(biten.filter(x => x.yavas && !x.hata).sort((a, b) => b.hk - a.hk)).forEach(x => {
     const w = temiz(x.w); if (w.length >= 2 && !gor.has(w)) { gor.add(w); out.push({ w, neden: x.hata ? "hata" : "yavaş" }); }
   });
   return out.slice(0, 15);
+}
+
+/* Tüm geçmiş için kelime kaydı: save.kelime[w] = { n: görülme, k: kaçırma, t: süresi ölçülen, ms: harf başı ms toplamı } */
+function kelimeKaydet(biten, temiz) {
+  const K = save.kelime || (save.kelime = {});
+  biten.forEach(x => {
+    const w = temiz(x.w); if (w.length < 2 || /\d/.test(w)) return;
+    const r = K[w] || (K[w] = { n: 0, k: 0, t: 0, ms: 0 });
+    r.n++; if (x.hata || x.yavas) r.k++;
+    if (x.hk && x.hk < AE_ESIK) { r.t++; r.ms += Math.round(x.hk); }
+    r.s = Date.now();
+  });
+  const ad = Object.keys(K);
+  if (ad.length > 600) ad.sort((a, b) => (K[a].k - K[b].k) || (K[a].s - K[b].s)).slice(0, ad.length - 500).forEach(w => delete K[w]);
+}
+/* En yavaş / en çok takılınan kelimeler: kaçırma oranı ve harf başı süreye göre */
+function enYavasKelimeler(adet) {
+  const K = save.kelime || {}, l = Object.keys(K).filter(w => K[w].k > 0 && K[w].n >= 1);
+  const ms = w => K[w].t ? K[w].ms / K[w].t : null;
+  const ortMs = (() => { let n = 0, t = 0; Object.keys(K).forEach(w => { n += K[w].t; t += K[w].ms; }); return n ? t / n : 0; })();
+  return l.map(w => ({ w, n: K[w].n, k: K[w].k, ms: ms(w), puan: K[w].k / (K[w].n + 1) * 2 + K[w].k * 0.15 + (ms(w) && ortMs ? ms(w) / ortMs - 1 : 0) }))
+    .sort((a, b) => b.puan - a.puan).slice(0, adet || 15);
+}
+function yavasKelimeBaslat() {
+  const l = enYavasKelimeler(15); if (!l.length) return;
+  KACAN_CIK = analiz; kacanBaslat(l.map(x => x.w));
 }
 
 /* bitir() içinden, S silinmeden önce çağrılır; sonuç penceresi açıldıktan sonra çalışacak işlevi döndürür */
@@ -187,6 +214,11 @@ function analizEkHTML() {
       (zp ? '<p style="margin-top:10px">En zayıf parmağın: <b>' + zp.ad + '</b> (' + parmakTuslari(zp.f).filter(k => /\p{L}/u.test(k)).join(" ").toUpperCase() + ')</p><div class="btns" style="justify-content:flex-start"><button class="primary" onclick="parmakBaslat(\'' + zp.f + '\')">Bu parmağa özel tur</button></div>' : "");
   }
   h += "</section>";
+  const yk = enYavasKelimeler(15);
+  h += '<section class="panel glass"><h2>En yavaş kelimelerin</h2><p class="muted">Tüm alıştırmalarından: en sık hatalı ya da belirgin yavaş yazdığın kelimeler.</p>' + (yk.length
+    ? "<table><tr><th>Kelime</th><th>Görüldü</th><th>Takıldın</th><th>Harf başı</th></tr>" + yk.map(x => "<tr><td><b>" + x.w + "</b></td><td>" + x.n + "</td><td>" + x.k + "</td><td>" + (x.ms ? Math.round(x.ms) + " ms" : "-") + "</td></tr>").join("") +
+      '</table><div class="btns" style="justify-content:flex-start"><button class="primary" onclick="yavasKelimeBaslat()">Bu kelimelerle tekrar turu</button></div>'
+    : '<p class="muted">Henüz takıldığın bir kelime yok. Biraz yazdıkça burada çıkar.</p>') + "</section>";
   h += '<section class="panel glass"><h2>Tuş gecikme haritası</h2><p class="muted">Her tuşa ortalama basış süren (milisaniye, bir önceki tuştan sonra). Koyu turuncu: daha yavaş bastığın tuşlar. 2 saniyeden uzun duraklamalar sayılmaz.</p>' +
     (gk ? gk.h + '<p class="muted" style="margin-top:8px">En yavaş tuşların: <b>' + gk.en.join(", ") + "</b></p>" : '<p class="muted">Harita için biraz daha yazman gerekiyor.</p>') + "</section>";
   return h;
