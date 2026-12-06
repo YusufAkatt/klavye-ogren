@@ -3,7 +3,7 @@
    save.ayar.tema ("koyu"|"acik"|"sistem"), save.ayar.imlec ("blok"|"cizgi"|"alt"|"cerceve"), save.ayar.imlecYanip,
    save.ayar.gunlukHedef (dk), save.gunSn {"2026-12-06": aktif yazma saniyesi}, save.gecmis[i].tut (tutarlılık %). */
 (function () {
-  Object.assign(VARSAYILAN_AYAR, { tema: "koyu", imlec: "blok", imlecYanip: false, gunlukHedef: 10 });
+  Object.assign(VARSAYILAN_AYAR, { ritimCizgi: true, tema: "koyu", imlec: "blok", imlecYanip: false, gunlukHedef: 10 });
   Object.keys(VARSAYILAN_AYAR).forEach(k => { if (save.ayar[k] === undefined) save.ayar[k] = VARSAYILAN_AYAR[k]; });
   save.gunSn = save.gunSn || {};
 
@@ -46,7 +46,7 @@
     const modalAcik = !document.getElementById("modal").classList.contains("hidden");
     if (modalAcik || (e.key.length !== 1 && e.key !== "Backspace")) return;
     const t = performance.now();
-    if (e.key.length === 1) { const hedef = aktifS || aktifZ; if (hedef) (hedef._vur || (hedef._vur = [])).push(t); }
+    if (e.key.length === 1) { const hedef = aktifS || aktifZ; if (hedef) (hedef._vur || (hedef._vur = [])).push(t); if (aktifS) requestAnimationFrame(ritimCiz); }
     /* aktif çalışma süresi: iki vuruş arası 10 sn'den kısaysa sayılır */
     if (sonVurus && t - sonVurus < 10000) { const g = dayStr(new Date()); save.gunSn[g] = Math.round(((save.gunSn[g] || 0) + (t - sonVurus) / 1000) * 10) / 10; }
     sonVurus = t;
@@ -54,6 +54,27 @@
   const kaydetYerel = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
   setInterval(() => { if (sonVurus && performance.now() - sonVurus < 16000) kaydetYerel(); }, 15000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) kaydetYerel(); });
+
+  /* ---------- Canlı ritim çizgisi: son vuruş aralıkları + anlık tutarlılık ---------- */
+  function ritimCiz() {
+    const el = document.getElementById("ritim"); if (!el || !S) return;
+    const v = (S._vur || []).slice(-41), a = [];
+    for (let i = 1; i < v.length; i++) { const d = v[i] - v[i - 1]; if (d > 0 && d < 2000) a.push(d); }
+    if (a.length < 3) { el.innerHTML = '<span class="muted">Ritim çizgisi: yazmaya başlayınca burada görünür</span>'; return; }
+    const ort = a.reduce((x, y) => x + y, 0) / a.length, ust = ort * 2, W = 300, H = 34, n = 40;
+    const x = i => (W * (i + n - a.length) / (n - 1)).toFixed(1), y = d => (H - 3 - Math.min(1, d / ust) * (H - 6)).toFixed(1);
+    const yol = a.map((d, i) => (i ? "L" : "M") + x(i) + " " + y(d)).join(" ");
+    const tut = tutarlilik(v.slice(-31));
+    el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none"><line x1="0" x2="' + W + '" y1="' + y(ort) + '" y2="' + y(ort) + '" class="rOrt"/><path d="' + yol + '" class="rYol"/></svg>' +
+      '<span title="Son 30 vuruşun düzenliliği. Çizgi ne kadar düzse ritmin o kadar eşit.">Ritim <b>' + (tut == null ? "…" : "%" + tut) + "</b></span>";
+  }
+  window.ritimCiz = ritimCiz;
+  const eskiYazBaslat = window.yazBaslat;
+  window.yazBaslat = function () {
+    const r = eskiYazBaslat.apply(this, arguments);
+    if (save.ayar.ritimCizgi && S) { const sb = app.querySelector(".statbar"); if (sb && !document.getElementById("ritim")) { sb.insertAdjacentHTML("afterend", '<div id="ritim" class="ritim"></div>'); ritimCiz(); } }
+    return r;
+  };
 
   let bekleyenTut = null;
   const eskiBitir = window.bitir;
@@ -143,6 +164,7 @@
     const A = save.ayar;
     const eskiBoyut = app.querySelector('select[onchange*="boyut"]'); if (eskiBoyut) eskiBoyut.closest("label").remove();
     const form = app.querySelector(".form");
+    if (form) form.insertAdjacentHTML("beforeend", '<label><span>Canlı ritim çizgisi<small>Yazarken vuruş aralıklarını ve anlık tutarlılığı gösterir</small></span><input type="checkbox" ' + (A.ritimCizgi ? "checked" : "") + ' onchange="ayarYaz(\'ritimCizgi\',this.checked)"></label>');
     if (form) form.insertAdjacentHTML("beforeend", sec("gunlukHedef", [5, 10, 15, 20, 30, 45, 60].map(v => [v, v + " dakika"]), "Günlük hedef", "Ana sayfadaki halka bu süreye göre dolar"));
     const gorunum = '<section class="panel glass"><h2>Görünüm</h2><div class="form">' +
       sec("tema", [["koyu", "Koyu"], ["acik", "Açık"], ["sistem", "Cihaza göre"]], "Tema", "Buzlu cam tasarım iki temada da aynı") +
@@ -161,7 +183,7 @@
     const u = (uzak && uzak.gunSn) || {}; save.gunSn = save.gunSn || {};
     new Set([...Object.keys(yerel), ...Object.keys(u)]).forEach(g => { save.gunSn[g] = Math.max(yerel[g] || 0, u[g] || 0); });
     Object.keys(save.gunSn).sort().slice(0, -120).forEach(g => delete save.gunSn[g]);
-    ["tema", "imlec", "imlecYanip", "gunlukHedef"].forEach(k => { if (save.ayar[k] === undefined) save.ayar[k] = VARSAYILAN_AYAR[k]; });
+    ["tema", "imlec", "imlecYanip", "gunlukHedef", "ritimCizgi"].forEach(k => { if (save.ayar[k] === undefined) save.ayar[k] = VARSAYILAN_AYAR[k]; });
   };
 
   uygulaAyar();
