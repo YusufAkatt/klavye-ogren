@@ -36,7 +36,7 @@ window.ZAYIF_CUMLELER = {
 };
 
 /* zayif: [{k, oran}] (zayifTuslar() çıktısı), hedef: karakter sayısı. Döner: metin (küçük harf, noktalamasız). */
-window.zayifCumleMetin = function (zayif, hedef) {
+window.zayifCumleMetin = function (zayif, hedef, izin) {
   hedef = hedef || 260;
   const temiz = s => String(s).toLocaleLowerCase("tr").replace(/['’‘`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const harf = zayif.filter(x => /^\p{L}$/u.test(x.k));
@@ -46,7 +46,9 @@ window.zayifCumleMetin = function (zayif, hedef) {
   Object.values(window.ZAYIF_CUMLELER).forEach(a => a.forEach(c => havuz.add(temiz(c))));
   ((window.ICERIK && window.ICERIK.cumleler) || []).forEach(c => havuz.add(temiz(c)));
   ((window.ALINTILAR && window.ALINTILAR.metinler) || []).forEach(x => { const t = temiz(x.metin); if (t.length <= 120) havuz.add(t); });
-  const puanli = [...havuz].filter(Boolean).map(c => {
+  if (window.PA) PA.cumleler().forEach(c => havuz.add(c));
+  const ok = c => !izin || [...c.replace(/ /g, "")].every(ch => izin.includes(ch)); /* öğrenilmemiş harf yok */
+  const puanli = [...havuz].filter(Boolean).filter(ok).map(c => {
     let p = 0; for (const ch of c) if (agirlik[ch]) p += agirlik[ch];
     return { c, p: p / Math.sqrt(c.length) };
   }).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
@@ -55,7 +57,7 @@ window.zayifCumleMetin = function (zayif, hedef) {
   const out = []; let n = 0;
   /* Önce her zayıf harften en az bir cümle gelsin */
   harf.forEach(x => {
-    const liste = (window.ZAYIF_CUMLELER[x.k] || []).map(temiz).filter(c => !out.includes(c));
+    const liste = (window.ZAYIF_CUMLELER[x.k] || []).map(temiz).filter(c => ok(c) && !out.includes(c));
     if (!liste.length) return;
     const c = liste[Math.floor(Math.random() * liste.length)]; out.push(c); n += c.length + 1;
     const i = aday.findIndex(y => y.c === c); if (i >= 0) aday.splice(i, 1);
@@ -72,7 +74,10 @@ window.zayifCumleMetin = function (zayif, hedef) {
 window.zayifCumleBaslat = function () {
   sonBaslat = zayifCumleBaslat;
   const z = zayifTuslar().filter(x => /^\p{L}$/u.test(x.k));
-  const m = zayifCumleMetin(z, 260);
+  const izin = pr.izinli && typeof ogrenilenIzin === "function" ? ogrenilenIzin() : null;
+  const zi = izin ? z.filter(x => izin.includes(x.k)) : z;
+  let m = zayifCumleMetin(zi, 260, izin);
+  if (izin && m.length < 120 && window.PA) m = PA.kisitli(izin, 260, zi.map(x => x.k).join(""));
   if (!m) { modal('<h2>Henüz veri yok</h2><p class="muted">Biraz daha yazdıkça zayıf harflerin belirlenir.</p><div class="btns"><button class="primary" onclick="modalKapat()">Tamam</button></div>'); return; }
   const harfler = z.map(x => x.k.toLocaleUpperCase("tr")).join(", ");
   yazBaslat({ metin: m, mod: "pratik", engelle: true, klavye: save.ayar.klavye, cik: pratik, etiket: "Zayıf harflerin: " + harfler,

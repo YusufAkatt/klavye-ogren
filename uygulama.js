@@ -532,7 +532,7 @@ function pratik() {
     (kats.length && !ozel && !alinti ? H("Konu", sg("pr.kat", [["", "Karışık"]].concat(kats.map(c => [c.id, c.ad])), pr.kat), "Seçilen konudan art arda anlamlı paragraflar gelir") : "") +
     (alinti ? "" : H("Hedef", sg("pr.hedef", [["sure", "Süre"], ["kelime", "Kelime sayısı"]], pr.hedef)) +
     (pr.hedef === "sure" ? H("Süre", sg("pr.sure", sureSec, pr.sure)) : H("Kelime", sg("pr.kelime", [[25, "25 kelime"], [50, "50 kelime"]], pr.kelime)))) +
-    (uretilen ? H("Tuşlar", sg("pr.izinli", [[true, "Öğrendiklerim"], [false, "Tüm harfler"]], pr.izinli), pr.izinli && window.PA && !PA.yeterli(ogrenilenIzin()) ? "Açtığın harflerle henüz anlamlı paragraf kurulamıyor; tüm harflerle yazılır. Harf harf çalışmak için Dersler'e geç." : "Öğrendiklerim: yalnız açtığın harflerle yazılabilen cümleler") : "") +
+    (uretilen ? H("Tuşlar", sg("pr.izinli", [[true, "Öğrendiklerim"], [false, "Tüm harfler"]], pr.izinli), pr.izinli ? (window.PA && !PA.yeterli(ogrenilenIzin()) ? "Açtığın harfler: " + [...new Set(ogrenilenIzin())].filter(c => /\p{L}/u.test(c)).join(" ") + ". Bu harflerle tam paragraf henüz kurulamıyor; yalnız bu harflerle yazılabilen gerçek kelime ve kısa ifadeler gelir." : "Yalnız açtığın harflerle yazılabilen cümleler gelir; öğrenmediğin harf çıkmaz.") : "Bütün harfler; öğrenmediğin harfler de çıkar") : "") +
     H("Hata olursa", sg("pr.hata", [["devam", "Devam et"], ["dur", "Doğrusuna kadar dur"], ["hatasiz", "Hatasız (ilk hatada biter)"]], pr.hata)) +
     H("Kör mod", sg("pr.kor", [[false, "Kapalı"], [true, "Açık"]], pr.kor), "Klavye çizimi ve parmak ipucu gizlenir") +
     '</div><div class="btns"><button class="primary" onclick="pratikBaslat()">Başla (Enter)</button></div></section>' +
@@ -542,9 +542,11 @@ function pratik() {
     (window.AN ? AN.html() : "") + (window.KY ? KY.rekorlarHTML() : ""));
 }
 function ogrenilenIzin() {
-  let en = baslangic(); ALL.forEach((l, i) => { if (save.done[l.id] && i > en) en = i; });
-  const L = ALL[Math.min(ALL.length - 1, en + (save.done[ALL[en].id] ? 1 : 0))];
-  return L.izinli;
+  /* Yalnız gerçekten öğrenilmiş harfler: tamamlanan en ileri dersin harfleri (sıradaki dersin yeni harfi DAHİL DEĞİL).
+     Seviye tespitiyle ileriden başlayan kişi için başladığı dersten önceki dersin harfleri bilinir sayılır. */
+  let en = -1; ALL.forEach((l, i) => { if (save.done[l.id] && i > en) en = i; });
+  const b = baslangic(); if (b - 1 > en) en = b - 1;
+  return ALL[Math.max(0, Math.min(ALL.length - 1, en))].izinli;
 }
 function temizMetin(t) { return duz(String(t || "").slice(0, 6000)).slice(0, 3000).trim(); }
 function zenginlestir(m, sayi) {
@@ -556,7 +558,6 @@ function pratikBaslat() {
   if (pr.tur === "alinti" && window.ALINTILAR) return alintiBaslat();
   const ozel = pr.tur === "ozel", kelimeMod = pr.hedef === "kelime";
   let izin = (pr.kat || ozel) ? null : pr.izinli ? ogrenilenIzin() : null;
-  if (izin && window.PA && !PA.yeterli(izin)) izin = null; /* anlamlı metin için henüz yeterli harf açılmadı */
   const uz = kelimeMod ? pr.kelime * 9 : (pr.sure ? Math.max(400, pr.sure * 8) : 250);
   let m;
   if (ozel) { m = temizMetin(save.ozelMetin); if (m.length < 5) { modal('<h2>Önce metin yapıştır</h2><p class="muted">"Kendi metnim" için en az birkaç kelimelik bir metin gerekiyor.</p><div class="btns"><button class="primary" onclick="modalKapat()">Tamam</button></div>'); return; } }

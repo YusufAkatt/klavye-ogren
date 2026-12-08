@@ -68,7 +68,8 @@
   function yaz(kelimeler, etiket, ad, sonra, tekrarJs) {
     const pm = pr.mod === "onden" || pr.mod === "serit" ? pr.mod : null;
     /* kelimeler tek tek değil, geçtikleri anlamlı cümlelerin içinde yazılır */
-    const metinS = window.PA ? PA.kelimeli(kelimeler, 420) : kelimeler.join(" ");
+    const izin = pr.izinli && typeof ogrenilenIzin === "function" ? ogrenilenIzin() : null; /* Pratik > Tuşlar: Öğrendiklerim */
+    const metinS = window.PA ? PA.kelimeli(kelimeler, 420, izin) : kelimeler.join(" ");
     const gecen = new Set(metinS.split(" "));
     kelimeler = kelimeler.filter(w => gecen.has(w));
     yazBaslat({ metin: metinS, mod: "pratik", pmod: pm, engelle: pr.hata !== "devam", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor,

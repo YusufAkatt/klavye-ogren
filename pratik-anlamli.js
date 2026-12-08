@@ -96,17 +96,28 @@ window.PA = (function () {
     const hedef = o.uzunluk || 250, izin = o.izinli || null;
     let m = o.tur === "cumle" ? cumleMetin(hedef, izin) : paragrafMetin(hedef, izin, o.konu);
     if (!m && o.tur !== "cumle") m = cumleMetin(hedef, izin);
-    /* öğrenilen harflerle yeterli anlamlı cümle yoksa kelime yığını vermek yerine tüm harflerle anlamlı metin */
+    /* öğrenilen harflerle yeterli tam cümle yoksa: YALNIZ açık harflerle yazılabilen gerçek kelime ve ifadeler.
+       Öğrenilmemiş harf asla gelmez. */
+    if (!m && izin) m = kisitli(izin, hedef, o.odak);
     if (!m) m = o.tur === "cumle" ? cumleMetin(hedef, null) : paragrafMetin(hedef, null, o.konu) || cumleMetin(hedef, null);
     SON.metin(m.slice(0, 400));
     return m;
   }
 
+  function kisitli(izin, hedef, odak) {
+    let m = null;
+    if (typeof window.anlamliMetin === "function") { try { m = window.anlamliMetin({ izinli: izin, odak: odak || "", uzunluk: hedef }); } catch (e) { m = null; } }
+    if (!m || !uygun(m, izin)) m = eskiMetin({ tur: "kelime", izinli: izin, yeni: odak || "", uzunluk: hedef });
+    if (m && !uygun(m, izin)) m = m.split(" ").filter(w => uygun(w, izin)).join(" "); /* son güvence */
+    return m || null;
+  }
   /* Sık kelime paketleri: kelimeleri tek tek değil, geçtikleri cümlelerin içinde yazdır */
-  function kelimeli(kelimeler, hedef) {
+  function kelimeli(kelimeler, hedef, izin) {
     hedef = hedef || 420;
+    if (izin) kelimeler = kelimeler.filter(w => uygun(w, izin));
     const hedefSet = new Set(kelimeler.map(duz));
-    const puan = cumleler().map(c => { const w = c.split(" "); const v = new Set(w.filter(x => hedefSet.has(x))); return { c, v, p: v.size / Math.sqrt(w.length) }; })
+    if (izin && !hedefSet.size) return kisitli(izin, hedef);
+    const puan = cumleler().filter(c => !izin || uygun(c, izin)).map(c => { const w = c.split(" "); const v = new Set(w.filter(x => hedefSet.has(x))); return { c, v, p: v.size / Math.sqrt(w.length) }; })
       .filter(x => x.v.size);
     const kalan = new Set(hedefSet), out = []; let n = 0;
     while (n < hedef && puan.length) {
@@ -117,8 +128,10 @@ window.PA = (function () {
       puan.splice(puan.indexOf(en), 1);
       out.push(en.c); n += en.c.length + 1; en.v.forEach(w => kalan.delete(w));
     }
-    if (!out.length) return cumleMetin(hedef, null);
-    return shuffle(out).join(" ");
+    if (!out.length && !izin) return cumleMetin(hedef, null);
+    if (izin && n < hedef * 0.5) out.push(...shuffle(kelimeler).slice(0, 30)); /* az cümle bulunduysa paketin açık harfli kelimeleri */
+    if (izin && out.join(" ").length < hedef * 0.6) out.push(kisitli(izin, Math.round(hedef * 0.6 - out.join(" ").length)) || "");
+    return shuffle(out.filter(Boolean)).join(" ");
   }
 
   /* metin({pratik:true}) → anlamlı pratik metni (uyarlanan zorluk açıksa onun sarmalayıcısı önce yakalar) */
@@ -128,5 +141,5 @@ window.PA = (function () {
     return eskiMetin.apply(this, arguments);
   };
   window.addEventListener("load", yenile);
-  return { konular, cumleler, metin, kelimeli, yenile, yeterli };
+  return { konular, cumleler, metin, kelimeli, yenile, yeterli, kisitli };
 })();

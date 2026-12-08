@@ -112,7 +112,10 @@
   function cumleSec(uz, n) {
     const ar = { kisa: [3, 5], orta: [6, 7], uzun: [8, 14] }[uz] || [6, 7];
     const say = s => s.split(" ").length;
-    const tum = window.PA ? PA.cumleler() : (IC.cumleler || []);
+    const izin = pr.izinli && typeof ogrenilenIzin === "function" ? ogrenilenIzin() : null;
+    let tum = window.PA ? PA.cumleler() : (IC.cumleler || []);
+    if (izin) { tum = tum.filter(c => uygun(c, izin)); /* öğrenilmemiş harf gelmez */
+      if (tum.length < n && window.PA) { const w = (PA.kisitli(izin, n * 60) || "").split(" ").filter(Boolean); for (let i = 0; i + ar[0] <= w.length; i += ar[0]) tum.push(w.slice(i, i + ar[0]).join(" ")); } }
     let havuz = tum.filter(s => say(s) >= ar[0] && say(s) <= ar[1]);
     if (window.PA && havuz.length >= n) return shuffle(havuz).slice(0, n).map(duz); /* yalnız gerçek, tam cümleler */
     if (uz === "uzun") { /* uzun cümle az: kısa cümleleri ikişer birleştir */
@@ -123,7 +126,7 @@
       const w = (IC.paragraflar || []).join(" ").split(" ").filter(Boolean);
       for (let i = 0; i + ar[1] < w.length && havuz.length < n * 3; i += ar[1]) havuz.push(w.slice(i, i + ar[0] + Math.floor(Math.random() * (ar[1] - ar[0] + 1))).join(" "));
     }
-    return shuffle(havuz).slice(0, n).map(duz);
+    return shuffle(havuz.filter(c => !izin || uygun(c, izin))).slice(0, n).map(duz);
   }
   function hafizaBaslat() {
     if (fbTemizle) fbTemizle();

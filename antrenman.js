@@ -15,7 +15,7 @@ window.AN = (function () {
     }
     return save.merdiven;
   }
-  const izin = () => { const z = typeof ogrenilenIzin === "function" && pr && pr.izinli ? ogrenilenIzin() : null; return z && window.PA && !PA.yeterli(z) ? null : z; };
+  const izin = () => (typeof ogrenilenIzin === "function" && pr && pr.izinli ? ogrenilenIzin() : null);
 
   /* ---------- Hız merdiveni ---------- */
   function merdivenBaslat() {
