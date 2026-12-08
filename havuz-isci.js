@@ -3,7 +3,7 @@
    Web Worker olarak çalışır (harf-dizin.js başlatır); Worker yoksa aynı kod ana sayfada da çalışabilir.
 
    Veri (araclar/havuz-kur.py üretir):
-     kelimeler/p/dizin.json  {surum, gruplar, dosyalar[], katman: [[ [maske, dosyaNo, bayt, uzunluk, adet], ...], ...]}
+     kelimeler/p/dizin.json  (her açılışta tazelenir) {surum, gruplar, dosyalar[], katman: [[ [maske, dosyaNo, bayt, uzunluk, adet], ...], ...]}
      kelimeler/p/*.bin       zlib ile sıkıştırılmış bloklar
    - Yalnız maskesi seçilen harf gruplarının alt kümesi olan bloklar gerekir; HTTP Range ile yalnız o baytlar iner.
    - İnen baytlar 32 KB'lık sayfalar halinde Cache Storage'a yazılır (sürüm değişince eskiler silinir):
@@ -14,32 +14,35 @@
   "use strict";
   const SAYFA = 32768, BOSLUK = 2;   /* aradaki en çok 2 boş sayfa da indirilir: daha az istek */
   let taban = "", surum = "", dizin = null, dizinS = null, onbellek = null, gonder = null;
+  const sayfalar = {};    /* "dosya:sayfa" -> Promise<Uint8Array> (bu oturumda) */
 
   function cacheAc() {
     if (onbellek) return onbellek;
     onbellek = (kok.caches ? caches.open("havuz-" + surum).then(c => {
-      caches.keys().then(ks => ks.forEach(k => { if (k.indexOf("havuz-") === 0 && k !== "havuz-" + surum) caches.delete(k); })).catch(() => {});
+      caches.keys().then(ks => ks.forEach(k => { if (/^havuz-[0-9a-f]+$/.test(k) && k !== "havuz-" + surum) caches.delete(k); })).catch(() => {});
       return c;
     }) : Promise.resolve(null)).catch(() => null);
     return onbellek;
   }
 
+  /* Dizin her açılışta sunucuya sorulur (değişmediyse 304, birkaç yüz bayt); çevrimdışıysa son kopya */
   function dizinAl() {
     if (dizinS) return dizinS;
-    const url = taban + "kelimeler/p/dizin.json?v=" + surum;
-    return (dizinS = cacheAc().then(c => (c ? c.match(url) : null).then(r => r || fetch(url).then(r => {
+    const url = taban + "kelimeler/p/dizin.json";
+    const yedek = () => kok.caches ? caches.open("havuz-dizin").then(c => c.match(url)).then(r => { if (!r) throw new Error("dizin yok"); return r.json(); }) : Promise.reject(new Error("dizin yok"));
+    return (dizinS = fetch(url, { cache: "no-cache" }).then(r => {
       if (!r.ok) throw new Error("dizin " + r.status);
-      if (c) c.put(url, r.clone()).catch(() => {});
-      return r;
-    }))).then(r => r.json()).then(d => {
+      if (kok.caches) { const k = r.clone(); caches.open("havuz-dizin").then(c => c.put(url, k)).catch(() => {}); }
+      return r.json();
+    }).catch(yedek).then(d => {
       d.gi = {}; d.gruplar.forEach((g, i) => { for (const ch of g) d.gi[ch] = i; });
+      if (surum !== d.surum) { surum = d.surum; onbellek = null; for (const k in sayfalar) delete sayfalar[k]; }
       return (dizin = d);
     }).catch(e => { dizinS = null; throw e; }));
   }
 
   /* Bir dosyanın [ilk, son] sayfa aralığını önbellekten ya da tek Range isteğiyle getir */
-  const sayfalar = {};    /* "dosya:sayfa" -> Promise<Uint8Array> (bu oturumda) */
-  function sayfaAraligi(dosya, ilk, son, c) {
+    function sayfaAraligi(dosya, ilk, son, c) {
     const url = taban + "kelimeler/" + dosya;
     const anahtar = n => url + "?v=" + surum + "&s=" + n;
     const sonuc = [];
@@ -119,7 +122,7 @@
   function hazirla(m) {
     const anahtar = m.anahtar, hedef = m.hedef || 100000;
     if (kuyruk[anahtar]) return kuyruk[anahtar];
-    return (kuyruk[anahtar] = Promise.all([dizinAl(), cacheAc()]).then(([d, c]) => {
+    return (kuyruk[anahtar] = dizinAl().then(d => Promise.all([d, cacheAc()])).then(([d, c]) => {
       const izin = new Uint8Array(65536); let gm = 0;
       for (const ch of anahtar) if (ch in d.gi) { izin[ch.charCodeAt(0)] = 1; gm |= 1 << d.gi[ch]; }
       let adet = 0, i = 0;
@@ -137,7 +140,7 @@
   }
 
   function ileti(m) {
-    if (m.tip === "kur") { taban = m.taban || ""; if (surum !== m.surum) { surum = m.surum; dizin = dizinS = onbellek = null; } return; }
+    if (m.tip === "kur") { taban = m.taban || ""; return; }
     if (m.tip === "hazirla") hazirla(m);
   }
 

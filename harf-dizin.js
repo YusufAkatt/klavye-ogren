@@ -11,7 +11,8 @@
    Oyunlar (harf-secici.js), ders metinleri (anlamli-metin.js) ve akıllı mod bunu kullanır. */
 (function () {
   "use strict";
-  const S = window.HAVUZ_SURUM; if (!S || typeof DecompressionStream === "undefined") return;
+  if (typeof DecompressionStream === "undefined") return;
+  const S = window.HAVUZ_SURUM || {}, IV = 3;
   const HEDEF = 100000;   /* bu kadar kelime bulununca daha seyrek katmanlara inme */
   const HARFLER = "abcçdefgğhıijklmnoöprsştuüvyzqwx";
   const sonuc = new Map(), bekleyen = new Map();
@@ -34,15 +35,15 @@
   let isci = null;
   function isciAl() {
     if (isci) return isci;
-    try { isci = new Worker("havuz-isci.js?v=" + S.surum); isci.onmessage = e => al(e.data); isci.onerror = () => { isci = yerel(); isci.postMessage({ tip: "kur", taban, surum: S.surum }); bekleyen.forEach((f, k) => isci.postMessage({ tip: "hazirla", anahtar: k, hedef: HEDEF })); }; }
+    try { isci = new Worker("havuz-isci.js?v=" + IV); isci.onmessage = e => al(e.data); isci.onerror = () => { isci = yerel(); isci.postMessage({ tip: "kur", taban }); bekleyen.forEach((f, k) => isci.postMessage({ tip: "hazirla", anahtar: k, hedef: HEDEF })); }; }
     catch (e) { isci = yerel(); }
-    isci.postMessage({ tip: "kur", taban, surum: S.surum });
+    isci.postMessage({ tip: "kur", taban });
     return isci;
   }
   /* Worker açılamazsa (eski tarayıcı, file:// açılış) aynı kod ana sayfada */
   function yerel() {
     const y = { kuyruk: [], postMessage(m) { this.kuyruk.push(m); } };
-    const sc = document.createElement("script"); sc.src = "havuz-isci.js?v=" + S.surum;
+    const sc = document.createElement("script"); sc.src = "havuz-isci.js?v=" + IV;
     sc.onload = () => { const g = window.HavuzIsciYerel(al); isci = g; y.kuyruk.forEach(m => g.postMessage(m)); };
     document.head.appendChild(sc);
     return y;
