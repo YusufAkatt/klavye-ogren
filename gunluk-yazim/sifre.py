@@ -59,6 +59,7 @@ class SifreIzleyici:
         self._uyan = threading.Event()
         self._dur = threading.Event()
         self._uia = None
+        self.uia_hata = None
 
     def baslat(self):
         threading.Thread(target=self._dongu, name="sifre", daemon=True).start()
@@ -82,8 +83,9 @@ class SifreIzleyici:
             comtypes.client.GetModule("UIAutomationCore.dll")
             from comtypes.gen.UIAutomationClient import CUIAutomation, IUIAutomation
             self._uia = comtypes.client.CreateObject(CUIAutomation, interface=IUIAutomation)
-        except Exception:
+        except Exception as e:
             self._uia = None
+            self.uia_hata = repr(e)
 
     def _uia_sifre_mi(self):
         if self._uia is None:

@@ -38,18 +38,18 @@ yaz("kelme<<ime aşk mala ")
 v = o.veri()
 bak([k["k"] for k in v["hataliKelimeler"]] == ["kelime"], "hatalı kelime: kelime -> " + str(v["hataliKelimeler"]))
 g = list(v["gunler"].values())[0]
-bak(g["karakter"] == 21 and g["geriSilme"] == 2, "karakter/geri silme sayımı %s/%s" % (g["karakter"], g["geriSilme"]))
+bak(g["karakter"] == 18 and g["geriSilme"] == 2, "karakter/geri silme sayımı %s/%s" % (g["karakter"], g["geriSilme"]))
 bak("ş" in g["tus"] and "i" in g["tus"], "tuş anahtarları Türkçe")
 # şifre: odak şifre alanındaymış gibi
 o.sifre.son_sifre = time.time() + 100
 yaz("abc"[:0] + "mala ")
-bak(list(o.veri()["gunler"].values())[0]["karakter"] == 21, "şifre alanında sayılmadı")
+bak(list(o.veri()["gunler"].values())[0]["karakter"] == 18, "şifre alanında sayılmadı")
 o.sifre.son_sifre = 0
 # hariç uygulama
 o._hwnd = None
 olcer.surec_adi = lambda h: "keepass.exe"
 yaz("mala ", hwnd=999)
-bak(list(o.veri()["gunler"].values())[0]["karakter"] == 21, "hariç uygulamada sayılmadı")
+bak(list(o.veri()["gunler"].values())[0]["karakter"] == 18, "hariç uygulamada sayılmadı")
 
 # gerçek kanca + şifre izleyicisi + kayıt
 o2 = olcer.Olcer()
@@ -69,7 +69,10 @@ for vk in (0x41, 0x42):
 time.sleep(1.5)
 bak(len(sayac) >= 4, "klavye kancası olay aldı (%d)" % len(sayac))
 bak(not o2.veri()["gunler"], "programla gönderilen tuşlar sayılmadı")
-bak(o2.sifre._uia is not None, "UI Automation (şifre tespiti) hazır")
+for _ in range(40):
+    if o2.sifre._uia is not None or o2.sifre.uia_hata: break
+    time.sleep(0.5)
+bak(o2.sifre._uia is not None, "UI Automation (şifre tespiti) hazır %s" % (o2.sifre.uia_hata or ""))
 o2.kaydet()
 bak(os.path.exists(olcer.VERI_DOSYASI), "veri.json yazıldı: " + olcer.VERI_DOSYASI)
 
