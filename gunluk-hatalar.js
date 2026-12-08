@@ -14,9 +14,11 @@
    Programın indirme bağlantısı ve dosya adı aşağıdaki KURULUM nesnesinde. */
 "use strict";
 window.KURULUM = window.KURULUM || {
-  indir: "https://github.com/YusufAkatt/klavye-ogren/releases/latest",
-  dosya: "GunlukYazim.exe",
-  programAdi: "Günlük Yazım",
+  indir: "https://github.com/YusufAkatt/klavye-ogren/releases/latest/download/KlavyeGunluk-Kurulum.exe",
+  tekExe: "https://github.com/YusufAkatt/klavye-ogren/releases/latest/download/KlavyeGunluk.exe",
+  sayfa: "https://github.com/YusufAkatt/klavye-ogren/releases/latest",
+  dosya: "KlavyeGunluk-Kurulum.exe",
+  programAdi: "Klavye Öğren Günlük",
   varsayilanHaric: ["Şifre ve parola alanları her zaman (Windows'un şifre alanı bilgisi ve adında şifre, parola ya da password geçen alanlar)", "Şifre yöneticileri: KeePass, KeePassXC, 1Password, Bitwarden", "Rakam ya da simge içeren hiçbir kelime saklanmaz (telefon, kart numarası, kod vb.)"]
 };
 
@@ -198,17 +200,17 @@ window.gunlukKurulum = function () {
   const K = window.KURULUM, ad = K.programAdi, adim = (n, b, i) => '<div class="row glass" style="cursor:default;align-items:flex-start"><div class="st" style="min-width:2em;font-size:1.3rem"><b>' + n + '</b></div><div class="t"><b>' + b + "</b><small>" + i + "</small></div></div>";
   sayfa("gunlukKurulum", '<section class="panel glass"><h1>Günlük hayat programı: kurulum</h1>' +
     '<p class="muted">' + ad + ' küçük bir Windows programıdır. Bilgisayarda nerede yazarsan yaz (mesaj, belge, e-posta) yazımını ölçer ve hatalarını bu siteye getirir. <b>Yazdığın metni saklamaz ve hiçbir yere göndermez</b>; yalnız hangi kelimede ve hangi tuşta hata yaptığını sayar. Bu sayılar Pratik ve Analiz sayfalarında çalışmaya dönüşür.</p>' +
-    '<div class="btns" style="justify-content:flex-start"><a href="' + K.indir + '" target="_blank" rel="noopener"><button class="primary">Programı indir</button></a></div></section>' +
+    '<div class="btns" style="justify-content:flex-start"><a href="' + K.indir + '"><button class="primary">Programı indir (Windows)</button></a></div><p class="muted" style="font-size:.85rem">Kurmadan çalıştırmak istersen: <a href="' + K.tekExe + '">tek dosya sürümü</a> · <a href="' + K.sayfa + '" target="_blank" rel="noopener">tüm sürümler</a></p></section>' +
     '<section class="panel glass"><h2>Adım adım</h2>' +
-    adim(1, "İndir", 'Yukarıdaki "Programı indir" düğmesine bas. Açılan GitHub sayfasında en üstteki sürümün altındaki <b>' + K.dosya + "</b> dosyasına tıkla. Dosya İndirilenler klasörüne iner.") +
+    adim(1, "İndir", 'Yukarıdaki "Programı indir" düğmesine bas. <b>' + K.dosya + "</b> dosyası doğrudan İndirilenler klasörüne iner.") +
     adim(2, "Tarayıcı uyarısı çıkarsa", 'Edge ya da Chrome "bu dosya yaygın olarak indirilmiyor" diyebilir. Program yeni ve az kişi indirdiği için böyle der. Edge\'de dosyanın yanındaki <b>⋯</b> → <b>Sakla</b> → <b>Daha fazla göster</b> → <b>Yine de sakla</b>. Chrome\'da <b>Sakla</b> de.') +
-    adim(3, "Programı aç", "İndirilenler klasöründe " + K.dosya + " dosyasına çift tıkla. İstersen önce Masaüstü ya da Belgeler gibi kalıcı bir klasöre taşı; programı silmeden yerini değiştirme.") +
+    adim(3, "Kurulumu çalıştır", "İndirilenler klasöründe " + K.dosya + " dosyasına çift tıkla (yönetici izni istemez). Kurulumda <b>Windows açılınca otomatik başlat</b> kutusu işaretli gelir, böyle bırakman önerilir; <b>Masaüstüne kısayol</b> isteğe bağlı. Sonda <b>Şimdi başlat</b> deyip bitir.") +
     adim(4, "Windows SmartScreen uyarısı", 'Mavi bir pencere çıkıp "Windows bilgisayarınızı korudu" derse paniğe gerek yok: program imzasız olduğu için Windows böyle uyarır. <b>Ek bilgi</b> yazısına tıkla, sonra çıkan <b>Yine de çalıştır</b> düğmesine bas. Bu uyarı yalnız ilk açılışta çıkar.') +
     adim(5, "Antivirüs uyarısı", "Program klavye vuruşlarını ölçtüğü için bazı antivirüsler (Windows Defender, Avast, Kaspersky vb.) onu şüpheli sayabilir. Dosyayı bu siteden indirdiysen antivirüste <b>İzin ver</b> ya da <b>Güvenilir/İstisna olarak ekle</b> seçeneğini kullan. Windows Defender için: Ayarlar → Gizlilik ve güvenlik → Windows Güvenliği → Virüs ve tehdit koruması → Koruma geçmişi → ilgili kayıt → <b>Cihazda izin ver</b>. Kaynağından emin değilsen çalıştırma.") +
-    adim(6, "Arka planda çalışır", "Program açılınca pencere açılmaz; saatin yanındaki simge alanında (sistem tepsisi) içinde anlık hızın yazan küçük bir simge olarak durur. Göremiyorsan saatin yanındaki <b>^</b> okuna tıkla. Simgeye sağ tıklayınca bugünün özeti, <b>Siteyi aç</b>, <b>Ölçümü duraklat</b>, <b>Hariç tutulan uygulamalar</b>, <b>Windows açılınca başlat</b> ve <b>Çıkış</b> çıkar. Her gün kendiliğinden başlasın istiyorsan <b>Windows açılınca başlat</b> kutusunu işaretle.") +
+    adim(6, "Arka planda çalışır", "Program açılınca pencere açılmaz; saatin yanındaki simge alanında (sistem tepsisi) içinde anlık hızın yazan küçük bir simge olarak durur. Göremiyorsan saatin yanındaki <b>^</b> okuna tıkla. Simgeye sağ tıklayınca bugünün özeti, <b>Siteyi aç</b>, <b>Ölçümü duraklat</b>, <b>Hariç tutulan uygulamalar</b>, <b>Windows açılınca başlat</b> ve <b>Çıkış</b> çıkar. Başlat menüsünde de <b>Klavye Öğren Günlük</b> adıyla bulunur.") +
     adim(7, "Hariç tutulan uygulamalar", "Simgeye sağ tıkla → <b>Hariç tutulan uygulamalar</b>. Son kullandığın uygulamalar onay kutularıyla listelenir; ölçülmesini istemediğine tıklaman yeter, dosya düzenlemen gerekmez. O uygulamada program hiçbir şey saymaz. Her zaman hariç olanlar: <ul style=\"margin:6px 0 0 18px\">" + K.varsayilanHaric.map(x => "<li>" + x + "</li>").join("") + "</ul>Oyun oynarken ya da başkası bilgisayarı kullanırken simgeden <b>Ölçümü duraklat</b> diyebilirsin.") +
     adim(8, "Siteye bağla", "Sitede <b>Günlük hayat</b> sekmesinde <b>Programı kurdum, bağlan</b> düğmesine bas (ya da Ayarlar sayfasından günlük hayat ölçümünü aç). Bundan sonra program açıkken siteyi aynı bilgisayarda açman yeter (tepsi menüsündeki <b>Siteyi aç</b> da olur); veriler kendiliğinden gelir ve Pratik sayfasında <b>Günlük hayattaki hatalarım</b> bölümü dolar. Veri gelmezse simgenin tepside durduğunu kontrol edip sayfayı yenile.") +
-    adim(9, "Kapatma ve kaldırma", "Simgeye sağ tıkla → <b>Çıkış</b>. Tamamen kaldırmak için önce menüden <b>Windows açılınca başlat</b> işaretini kaldır, sonra Çıkış de ve " + K.dosya + " dosyasını sil. Ayarlar %APPDATA%\\KlavyeOgren klasöründedir; onu da silebilirsin.") +
+    adim(9, "Kapatma ve kaldırma", "Geçici kapatmak için simgeye sağ tıkla → <b>Çıkış</b>. Tamamen kaldırmak için Windows <b>Ayarlar → Uygulamalar</b> listesinden <b>Klavye Öğren Günlük</b>'ü kaldır (Başlat menüsündeki kaldırma kısayolu da olur). Ayarların ve ölçümlerin %APPDATA%\\KlavyeOgren klasöründe kalır; istersen onu da silebilirsin.") +
     '</section><section class="panel glass"><h2>Neler kaydedilir, neler kaydedilmez</h2><p><b>Kaydedilir:</b> hata yaptığın kelimeler (yalnız kelimenin doğru hâli), her tuşa kaç kez bastığın ve kaçında hata yaptığın.</p><p><b>Kaydedilmez:</b> yazdığın cümleler, mesajlar, parolalar, rakam ya da simge içeren kelimeler, hangi uygulamada ne yazdığın. Şifre alanları hiç ölçülmez.</p>' +
     '<div class="btns" style="justify-content:flex-start"><button onclick="gezin(\'pratik\')">Pratik sayfasına dön</button></div></section>');
 };
