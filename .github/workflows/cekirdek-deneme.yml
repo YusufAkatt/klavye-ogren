@@ -1,0 +1,15 @@
+name: Günlük yazım çekirdek denemesi
+on:
+  push:
+    branches: [claude/project-thread-3gli81]
+    paths: ["gunluk-yazim/**", ".github/workflows/cekirdek-deneme.yml"]
+jobs:
+  deneme:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r gunluk-yazim/gereksinimler.txt
+      - run: python gunluk-yazim/deneme_windows.py
+        env: { PYTHONIOENCODING: utf-8 }
