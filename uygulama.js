@@ -413,7 +413,7 @@ function dersAdimlari(L) {
   if (L.yeni && L.tur === "harf") {
     /* Tek harfli derste "zzzz" yerine ana sıradan uzanma: fzj jzf (parmak yerine dönmeyi öğretir) */
     const A = [{ ad: "Tuşları tanı (yavaş, ritimli)", metin: m({ izinli: [...L.yeni].length < 2 ? L.yeni + "fj" : L.yeni, uzunluk: 40 }) }];
-    if (/\p{L}/u.test(L.yeni)) A.push({ ad: "Kelimelerde kullan", metin: m({ tur: "kelime", uzunluk: 70 }) });
+    if (/\p{L}/u.test(L.yeni)) A.push({ ad: "Gerçek kelime ve cümlelerde kullan", metin: m({ tur: "kelime", uzunluk: 70 }) });
     A.push({ ad: "Ders alıştırması", metin: m({}) });
     return A;
   }
