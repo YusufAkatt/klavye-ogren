@@ -1467,7 +1467,6 @@ yiyimli
 yokuşçu
 yonulma
 yoruluş
-yosmaca
 yoğalma
 yufkacı
 yutuluş
@@ -1912,7 +1911,6 @@ dalanmak
 daldırış
 dallanış
 dalyancı
-dalyarak
 damarcık
 damlatış
 damlayış
@@ -2163,7 +2161,6 @@ gizleniş
 gizletme
 glikozlu
 gocuksuz
-godoşluk
 golcülük
 grafitli
 gramajlı
@@ -8592,7 +8589,6 @@ dalgınlaşma
 dallandırış
 daltabanlık
 dalyancılık
-dalyaraklık
 damarsızlık
 damlatılmak
 damıtabilme
