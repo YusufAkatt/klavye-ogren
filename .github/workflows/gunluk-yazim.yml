@@ -1,0 +1,111 @@
+# Günlük hayat yazım ölçer (Windows) derleme ve yayın
+# - gunluk-yazim/ değişince: Windows'ta derler, exe + kurulumu "Artifacts" olarak saklar
+# - "gunluk-v1.2.3" etiketi gönderilince: aynı derlemeyi GitHub Releases'e yükler
+# - Actions sekmesinden elle de çalıştırılabilir (yayınla kutusu ile)
+name: Windows programı
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["gunluk-yazim/**", ".github/workflows/gunluk-yazim.yml"]
+    tags: ["gunluk-v*"]
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: "Sürüm (ör. 1.0.0). Boşsa yalnız deneme derlemesi"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: gunluk-yazim
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sürümü belirle
+        id: s
+        run: |
+          $ref = "${{ github.ref }}"
+          $giris = "${{ github.event.inputs.surum }}"
+          if ($ref -like "refs/tags/gunluk-v*") { $v = $ref.Substring("refs/tags/gunluk-v".Length); $yay = "evet" }
+          elseif ($giris) { $v = $giris.TrimStart("v"); $yay = "evet" }
+          else { $v = "0.0.${{ github.run_number }}"; $yay = "hayir" }
+          "surum=$v" >> $env:GITHUB_OUTPUT
+          "yayinla=$yay" >> $env:GITHUB_OUTPUT
+          Write-Host "Sürüm $v, yayınla: $yay"
+
+      - name: Giriş dosyasını seç
+        run: |
+          if (Test-Path ana.py) { "GIRIS=$PWD\ana.py" >> $env:GITHUB_ENV }
+          elseif ("${{ steps.s.outputs.yayinla }}" -eq "evet") { throw "ana.py yok: çekirdek eklenmeden yayın yapılamaz" }
+          else { Write-Host "ana.py yok, yer tutucu ile deneme derlemesi"; "GIRIS=$PWD\paketleme\yer_tutucu_ana.py" >> $env:GITHUB_ENV }
+
+      - name: Bağımlılıkları kur
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          if (Test-Path gereksinimler.txt) { pip install -r gereksinimler.txt }
+
+      - name: Exe derle (PyInstaller)
+        run: |
+          python paketleme/surum.py ${{ steps.s.outputs.surum }}
+          pyinstaller --noconfirm --clean --distpath dist --workpath build paketleme/klavye-gunluk.spec
+          Get-Item dist\KlavyeGunluk.exe | Format-List Name, Length
+
+      - name: Exe açılıyor mu (duman testi)
+        run: |
+          $p = Start-Process dist\KlavyeGunluk.exe -ArgumentList "--arka-plan" -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited -and $p.ExitCode -ne 0) { throw "Exe hemen kapandı, çıkış kodu $($p.ExitCode)" }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          Write-Host "Exe açıldı"
+
+      - name: Kurulum programı (Inno Setup)
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DSurum=${{ steps.s.outputs.surum }}" paketleme\kurulum.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup hata verdi" }
+          Get-FileHash dist\KlavyeGunluk.exe, dist\KlavyeGunluk-Kurulum.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Set-Content dist\SHA256.txt -Encoding ascii
+          Get-Content dist\SHA256.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KlavyeGunluk-${{ steps.s.outputs.surum }}
+          path: |
+            gunluk-yazim/dist/KlavyeGunluk.exe
+            gunluk-yazim/dist/KlavyeGunluk-Kurulum.exe
+            gunluk-yazim/dist/SHA256.txt
+
+      - name: GitHub Releases'e yükle
+        if: steps.s.outputs.yayinla == 'evet'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gunluk-v${{ steps.s.outputs.surum }}
+          name: Günlük yazım ölçer ${{ steps.s.outputs.surum }}
+          make_latest: true
+          body: |
+            Windows'ta her yerde yazdıklarının hızını ve doğruluğunu ölçen ücretsiz program.
+
+            **Kurmak için:** `KlavyeGunluk-Kurulum.exe` dosyasını indirip çalıştır. Yönetici izni istemez.
+            Kurmadan denemek istersen `KlavyeGunluk.exe` tek başına da çalışır.
+
+            Windows "bilgisayarınız korundu" uyarısı gösterirse: **Ek bilgi → Yine de çalıştır**.
+            (Program ücretsiz olduğu için ücretli imza sertifikası yok; bu uyarı bundan çıkar.)
+          files: |
+            gunluk-yazim/dist/KlavyeGunluk-Kurulum.exe
+            gunluk-yazim/dist/KlavyeGunluk.exe
+            gunluk-yazim/dist/SHA256.txt
