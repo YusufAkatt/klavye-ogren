@@ -24,7 +24,6 @@ başçı
 beziş
 bezsi
 biçiş
-boklu
 buyma
 bürüm
 bıkış
@@ -97,7 +96,6 @@ söküş
 sözce
 süzüş
 sınma
-sıçma
 tapış
 tavcı
 telsi
@@ -205,7 +203,6 @@ bağıcı
 başçık
 beleme
 bertme
-bokluk
 bopluk
 butsuz
 buutlu
@@ -332,8 +329,6 @@ onaşma
 oncası
 onulma
 oranca
-osurma
-osuruş
 otarma
 otağcı
 ovasız
@@ -625,7 +620,6 @@ bitişiş
 biyesiz
 bizleme
 biçiliş
-boklama
 bolalma
 bolarma
 borikli
@@ -1130,9 +1124,6 @@ mazılık
 megavat
 mekancı
 melunca
-memecik
-mememsi
-memesiz
 menediş
 mestlik
 metalsi
@@ -1176,7 +1167,6 @@ onartma
 ondurma
 onguncu
 onurluk
-osurtma
 otalama
 ovallik
 oyculuk
@@ -1834,8 +1824,6 @@ biteklik
 bitiklik
 bitkimsi
 bodurluk
-boklanma
-boklaşma
 bollanma
 bollaşma
 bombesiz
@@ -2694,7 +2682,6 @@ oralılık
 organlık
 ormancık
 orsalama
-osurtmak
 oturulma
 otuzarlı
 otçulluk
@@ -2913,7 +2900,6 @@ sıvanmak
 sıyırtma
 sızlanış
 sızılmak
-sıçtırma
 sığdırış
 tacizlik
 tahinsiz
@@ -3657,8 +3643,6 @@ bocalatma
 bocalatış
 bocalayış
 bohçalama
-boklanmak
-boklaşmak
 bollaşmak
 boncuksuz
 bordrosuz
@@ -4281,7 +4265,6 @@ kaballama
 kadayıfçı
 kademesiz
 kadifelik
-kakalanma
 kaktırmak
 kakırdama
 kalafatlı
@@ -4946,8 +4929,6 @@ sırıklama
 sıyrıklık
 sızıltılı
 sızıverme
-sıçabilme
-sıçtırmak
 sığabilme
 sığlaşmak
 sığınılma
@@ -6585,7 +6566,6 @@ kafesçilik
 kafirleşme
 kahreyleme
 kahırlanma
-kakalanmak
 kakavanlık
 kakmacılık
 kakıştırma
@@ -7456,7 +7436,6 @@ sıvışıklık
 sızıldanma
 sızıltısız
 sızıvermek
-sıçabilmek
 sıçandişli
 sığdırılma
 sığınılmak
