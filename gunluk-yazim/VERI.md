@@ -52,5 +52,6 @@ Kurallar:
   2–25 harflik kelimeler saklanır; rakam/simge içeren hiçbir şey saklanmaz (şifre güvenliği).
 - Şifre alanındayken, hariç tutulan uygulamadayken ya da ölçüm duraklatılmışken hiçbir şey sayılmaz.
 - Programın enjekte ettiği/otomatik tekrar eden tuşlar sayılmaz; Ctrl/Alt/Win kısayolları sayılmaz.
-- Günler 90 günden eskiyse silinir.
+- Günler 90 günden eskiyse silinir. `veri.json` dosyasında tuşlarda iç alan `_msn` de bulunur; `/veri` yanıtında çıkarılır.
+- Windows duman testi: `python gunluk-yazim/deneme_windows.py` (gerçek veriye dokunmaz).
 - Site bu veriyi okurken `gunler` içindeki günleri üzerine yazarak (program her zaman tam günü verir) birleştirebilir.

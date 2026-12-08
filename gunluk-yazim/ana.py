@@ -38,12 +38,15 @@ def main():
     import tepsi
 
     ayar = Ayarlar()
-    if not ayar.ilk_kurulum_yapildi:
+    # Kurulum programı "Windows açılınca başlat" seçimini kendisi yapar; kurulumsuz kullanımda ilk açılışta açılır
+    kurulu = getattr(sys, "frozen", False) and "\\programs\\klavyeogren" in sys.executable.lower()
+    if not ayar.ilk_kurulum_yapildi and not kurulu:
         try:
             import otomatik_baslat
             otomatik_baslat.ac()
         except Exception:
             pass
+    if not ayar.ilk_kurulum_yapildi:
         ayar.ilk_kurulum_yapildi = True
         ayar.kaydet()
 
