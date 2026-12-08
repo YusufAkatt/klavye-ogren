@@ -2,6 +2,7 @@
 # - gunluk-yazim/ değişince: Windows'ta derler, exe + kurulumu "Artifacts" olarak saklar
 # - "gunluk-v1.2.3" etiketi gönderilince: aynı derlemeyi GitHub Releases'e yükler
 # - GitHub'da "gunluk-v..." etiketli bir sürüm (Release) yayınlanınca dosyaları ona ekler
+# - main'de gunluk-yazim/SURUM içindeki numara yeniyse (ör. 1.0.1) otomatik yayınlar
 # - Actions sekmesinden elle de çalıştırılabilir (yayınla kutusu ile)
 name: Windows programı
 
@@ -42,6 +43,8 @@ jobs:
 
       - name: Sürümü belirle
         id: s
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ref = "${{ github.ref }}"
           $giris = "${{ github.event.inputs.surum }}"
@@ -49,6 +52,13 @@ jobs:
           if ($relTag -like "gunluk-v*") { $v = $relTag.Substring("gunluk-v".Length); $yay = "evet" }
           elseif ($ref -like "refs/tags/gunluk-v*") { $v = $ref.Substring("refs/tags/gunluk-v".Length); $yay = "evet" }
           elseif ($giris) { $v = $giris.TrimStart("v"); $yay = "evet" }
+          elseif ("$ref" -eq "refs/heads/main" -and (Test-Path SURUM)) {
+            # SURUM dosyasındaki numara henüz yayınlanmadıysa yayınla
+            $v = (Get-Content SURUM -Raw).Trim().TrimStart("v")
+            gh release view "gunluk-v$v" --repo "${{ github.repository }}" *> $null
+            if ($LASTEXITCODE -eq 0) { $v = "$v.${{ github.run_number }}"; $yay = "hayir" } else { $yay = "evet" }
+            $global:LASTEXITCODE = 0
+          }
           else { $v = "0.0.${{ github.run_number }}"; $yay = "hayir" }
           "surum=$v" >> $env:GITHUB_OUTPUT
           "yayinla=$yay" >> $env:GITHUB_OUTPUT
@@ -108,6 +118,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: gunluk-v${{ steps.s.outputs.surum }}
+          target_commitish: ${{ github.sha }}
           name: Günlük yazım ölçer ${{ steps.s.outputs.surum }}
           make_latest: true
           body: |
