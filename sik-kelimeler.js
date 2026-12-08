@@ -60,14 +60,18 @@
       '<div class="sik-izgara">' + PAKETLER.map(kutu).join("") + "</div>" +
       '<div class="btns" style="justify-content:flex-start"><button class="primary" onclick="SIK.baslat(' + s + ')">' + (n === PAKETLER.length ? "Son paketi tekrarla" : "Sıradaki paket: " + (s + 1)) + "</button>" +
       (n >= 2 ? '<button onclick="SIK.karisik()">Bitirdiğim paketlerden karışık</button>' : "") + "</div>" +
-      '<p class="muted" style="font-size:.75rem;margin-top:8px">Kaynak: ' + window.SIK_KAYNAK + ". Ekler, özel isimler ve küfürler çıkarıldı. Hata ayarı, kör mod, önden okuma ve kayan şerit yukarıdaki seçimlerden alınır.</p></section>";
+      '<p class="muted" style="font-size:.75rem;margin-top:8px">Kaynak: ' + window.SIK_KAYNAK + ". Ekler, özel isimler ve küfürler çıkarıldı. Paketteki kelimeler, geçtikleri anlamlı cümlelerin içinde gelir. Hata ayarı, kör mod, önden okuma ve kayan şerit yukarıdaki seçimlerden alınır.</p></section>";
   }
 
   /* ---------- Yazma ---------- */
   function sirala(a) { a = shuffle(a); for (let i = 1; i < a.length; i++) if (a[i] === a[i - 1]) { const j = (i + 2) % a.length; [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function yaz(kelimeler, etiket, ad, sonra, tekrarJs) {
     const pm = pr.mod === "onden" || pr.mod === "serit" ? pr.mod : null;
-    yazBaslat({ metin: kelimeler.join(" "), mod: "pratik", pmod: pm, engelle: pr.hata !== "devam", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor,
+    /* kelimeler tek tek değil, geçtikleri anlamlı cümlelerin içinde yazılır */
+    const metinS = window.PA ? PA.kelimeli(kelimeler, 420) : kelimeler.join(" ");
+    const gecen = new Set(metinS.split(" "));
+    kelimeler = kelimeler.filter(w => gecen.has(w));
+    yazBaslat({ metin: metinS, mod: "pratik", pmod: pm, engelle: pr.hata !== "devam", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor,
       etiket, cik: pratik,
       bitti: s => {
         gecmisEkle({ ad, wpm: s.wpm, acc: s.acc, sn: s.sn });

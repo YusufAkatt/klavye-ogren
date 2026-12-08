@@ -112,7 +112,9 @@
   function cumleSec(uz, n) {
     const ar = { kisa: [3, 5], orta: [6, 7], uzun: [8, 14] }[uz] || [6, 7];
     const say = s => s.split(" ").length;
-    let havuz = (IC.cumleler || []).filter(s => say(s) >= ar[0] && say(s) <= ar[1]);
+    const tum = window.PA ? PA.cumleler() : (IC.cumleler || []);
+    let havuz = tum.filter(s => say(s) >= ar[0] && say(s) <= ar[1]);
+    if (window.PA && havuz.length >= n) return shuffle(havuz).slice(0, n).map(duz); /* yalnız gerçek, tam cümleler */
     if (uz === "uzun") { /* uzun cümle az: kısa cümleleri ikişer birleştir */
       const k = shuffle((IC.cumleler || []).filter(s => say(s) >= 4 && say(s) <= 6));
       for (let i = 0; i + 1 < k.length; i += 2) havuz.push(k[i] + " " + k[i + 1]);

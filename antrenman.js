@@ -21,7 +21,7 @@ window.AN = (function () {
   function merdivenBaslat() {
     const M = merdiven();
     sonBaslat = merdivenBaslat;
-    const m = metin({ tur: "kelime", izinli: izin(), uzunluk: 140 }).split(" ").slice(0, 20).join(" ");
+    const m = metin({ tur: "cumle", pratik: true, izinli: izin(), uzunluk: 140 }).split(" ").slice(0, 20).join(" ");
     yazBaslat({ metin: m, mod: "pratik", engelle: true, klavye: save.ayar.klavye, izinli: izin(), hedefHiz: M.hedef, cik: pratik,
       etiket: "Hız merdiveni · basamak " + M.hedef + " k/dk · geçmek için %" + GECME_DOGRULUK + " doğrulukla " + M.hedef + " k/dk",
       bitti: s => {
@@ -49,7 +49,7 @@ window.AN = (function () {
   function sprint() {
     if (!PT) return;
     sonBaslat = patlamaBaslat;
-    const m = metin({ tur: "kelime", izinli: izin(), uzunluk: 450 });
+    const m = metin({ tur: "paragraf", pratik: true, izinli: izin(), uzunluk: 450 });
     yazBaslat({ metin: m, mod: "pratik", sure: P.sprint, engelle: false, klavye: false, cik: () => { PT = null; pratik(); },
       etiket: "Patlama turu " + (PT.i + 1) + " / " + P.tur + " · " + P.sprint + " sn tam güç, süre ilk tuşla başlar",
       bitti: s => {
