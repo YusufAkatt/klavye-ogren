@@ -1,0 +1,1 @@
+HARF_PARCA("02-0","ki iki iş ilk işi kişi ilişki kişilik ikili ilki il kiki ilişkili şiş şişlik kil klik ilik kişilikli kik kili şişik ikilik şişi killi ili işli hiş ilikli işlik ilişik kişili kişiliklilik iliş işkilli ilişi şişiklik illi ilişikli kikli ikililik şişişi ikilikli kliklik klikli ilişli işkil");

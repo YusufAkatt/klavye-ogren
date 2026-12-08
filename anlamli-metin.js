@@ -77,8 +77,11 @@
       s.split(" ").forEach(w => { if (ok(w)) run.push(w); else bitir(); });
       bitir();
     });
-    const kaynakK = (window.KUTUPHANE && KUTUPHANE.cekirdek && KUTUPHANE.cekirdek.length ? KUTUPHANE.cekirdek : []).concat(IC.kelimeler || []);
-    const kel = [...new Set(kaynakK)].filter(w => w.length >= 2 && ok(w) && ic(w) && /[aeıioöuü]/.test(w) && !KOTU.test(w) && !YASAK.has(w)).slice(0, 500);
+    /* Gerçek kelimeler: önce sık kelimeler (çekirdek), sonra 1 milyonluk kütüphanede açık harflerle yazılabilen tüm kelimeler (harf-dizin.js) */
+    let dizinK = [];
+    if (window.HARF_DIZIN) { HARF_DIZIN.hazirla(izinli); dizinK = HARF_DIZIN.kelimeler(izinli); }
+    const kaynakK = (window.KUTUPHANE && KUTUPHANE.cekirdek && KUTUPHANE.cekirdek.length ? KUTUPHANE.cekirdek : []).concat(IC.kelimeler || [], dizinK);
+    const kel = [...new Set(kaynakK)].filter(w => w.length >= 2 && w.length <= 12 && ok(w) && ic(w) && /[aeıioöuü]/.test(w) && !KOTU.test(w) && !YASAK.has(w)).slice(0, 5000);
     const r = { cumle, parca, kel };
     onbellek.set(anahtar, r);
     return r;
@@ -102,11 +105,12 @@
     let birim = B.cumle.concat(B.parca);
     if (birim.length < 6 || uzunluk(birim) < hedef) {
       if (!birim.length && B.kel.length < 8) return null;
-      const kel = B.kel.slice(0, 250);
+      const kel = B.kel;
+      const kelOdak = odak.length ? kel.filter(w => [...w].some(c => odak.includes(c))) : [];
       const gruplar = [];
       for (let i = 0; i < 40 && kel.length; i++) {
         const g = []; const say = 3 + Math.floor(Math.random() * 3);
-        for (let j = 0; j < say; j++) g.push(odak.length && Math.random() < 0.6 ? (rnd(kel.filter(w => [...w].some(c => odak.includes(c)))) || rnd(kel)) : rnd(kel));
+        for (let j = 0; j < say; j++) g.push(odak.length && Math.random() < 0.6 ? (rnd(kelOdak) || rnd(kel)) : rnd(kel));
         gruplar.push({ t: g.join(" "), c: [g.join(" ")] });
       }
       birim = birim.concat(gruplar);
@@ -130,4 +134,5 @@
   };
   /* Kelime kütüphanesi yüklenince önbellek tazelenir */
   window.addEventListener("kutuphane", () => onbellek.clear());
+  window.addEventListener("harfdizin", () => onbellek.clear());
 })();

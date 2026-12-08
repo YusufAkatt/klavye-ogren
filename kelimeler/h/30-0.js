@@ -1,0 +1,1 @@
+HARF_PARCA("30-0","öz çöz bön öv ccn ccm");
