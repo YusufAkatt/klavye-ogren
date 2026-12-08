@@ -1,6 +1,7 @@
 # Günlük hayat yazım ölçer (Windows) derleme ve yayın
 # - gunluk-yazim/ değişince: Windows'ta derler, exe + kurulumu "Artifacts" olarak saklar
 # - "gunluk-v1.2.3" etiketi gönderilince: aynı derlemeyi GitHub Releases'e yükler
+# - GitHub'da "gunluk-v..." etiketli bir sürüm (Release) yayınlanınca dosyaları ona ekler
 # - Actions sekmesinden elle de çalıştırılabilir (yayınla kutusu ile)
 name: Windows programı
 
@@ -9,6 +10,8 @@ on:
     branches: [main, "claude/**"]
     paths: ["gunluk-yazim/**", ".github/workflows/gunluk-yazim.yml"]
     tags: ["gunluk-v*"]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       surum:
@@ -42,7 +45,9 @@ jobs:
         run: |
           $ref = "${{ github.ref }}"
           $giris = "${{ github.event.inputs.surum }}"
-          if ($ref -like "refs/tags/gunluk-v*") { $v = $ref.Substring("refs/tags/gunluk-v".Length); $yay = "evet" }
+          $relTag = "${{ github.event.release.tag_name }}"
+          if ($relTag -like "gunluk-v*") { $v = $relTag.Substring("gunluk-v".Length); $yay = "evet" }
+          elseif ($ref -like "refs/tags/gunluk-v*") { $v = $ref.Substring("refs/tags/gunluk-v".Length); $yay = "evet" }
           elseif ($giris) { $v = $giris.TrimStart("v"); $yay = "evet" }
           else { $v = "0.0.${{ github.run_number }}"; $yay = "hayir" }
           "surum=$v" >> $env:GITHUB_OUTPUT
