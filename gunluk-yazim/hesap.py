@@ -20,6 +20,11 @@ ANLIK_ASGARI = 15       # anlık hız için gereken en az karakter
 GUN_SAKLA = 90
 KELIME_SAKLA = 300
 HARFLER = set("abcçdefgğhıijklmnoöprsştuüvyzqwxâîû")
+# Kelimeyi bitirebilen noktalama (ardından boşluk gelmeli) ve kelimeden önce gelebilen açılış işaretleri.
+# Bunların dışındaki her işaret ya da rakam o "parçayı" (boşluklar arası) kirletir: hiçbir kısmı saklanmaz
+# (ör. parola123, ahmet@mail, gizli_anahtar, ali-veli).
+BITIS = set(".,;:!?)]}\"'»…")
+ACILIS = set("([{\"'«")
 
 
 def tr_kucuk(s):
@@ -45,6 +50,8 @@ class Hesap:
         self._kelime = []       # şu anki kelimenin harfleri (yalnız bellekte)
         self._duzeltildi = False
         self._kirli = False
+        self._bekleyen = None   # noktalamayla biten kelime: boşluk gelince saklanır, başka işaret gelirse atılır
+        self._bas = True        # sıradaki harf temiz bir parçanın başında mı (boşluk/açılış işaretinden sonra)
         self._son_taban = []    # silinirse hata sayılacak tuşlar (kelime içi yığın)
         self._anlik = deque()   # (t, dt) son karakterler
         self._son_anlik = 0
@@ -113,10 +120,31 @@ class Hesap:
             self._en_iyi(t, d)
             c = tr_kucuk(ch)
             if c.isalpha():
+                if not self._kelime:
+                    if self._bekleyen is not None or not self._bas:
+                        self._bekleyen = None       # "kedi.5", "a.b": harf, işaretin hemen ardından geldi
+                        self._kirli = True
                 self._kelime.append(c)
                 self._son_taban.append(tk)
-            else:
+                self._bas = False
+            elif c.isspace():
                 self._kelime_bitti(t)
+                self._son_taban = [tk]
+                self._bas = True
+            elif c in BITIS and (self._kelime or self._bekleyen is not None):
+                if self._kelime and self._bekleyen is None:
+                    self._bekleyen = ("".join(self._kelime), self._duzeltildi, self._kirli)
+                elif self._kelime:
+                    self._bekleyen = None
+                self._kelime = []; self._duzeltildi = False; self._kirli = False
+                self._son_taban = [tk]
+            elif c in ACILIS and self._bas and not self._kelime:
+                self._son_taban = [tk]
+            else:
+                # rakam ya da başka simge: bu parçanın hiçbir kısmı saklanmaz
+                self._kelime = []; self._bekleyen = None
+                self._duzeltildi = False; self._kirli = False
+                self._bas = False
                 self._son_taban = [tk]
             self.degisti = True
 
@@ -132,25 +160,42 @@ class Hesap:
                 if tus:
                     tus["hata"] += 1
             if kelime:
-                self._kelime = []; self._son_taban = []
+                self._kelime = []; self._son_taban = []; self._bekleyen = None
                 self._duzeltildi = False; self._kirli = False
+                self._bas = True
             elif self._kelime:
                 self._kelime.pop()
                 self._duzeltildi = True
+            elif self._bekleyen is not None:
+                # kelimenin ardındaki noktalama silindi: kelime yeniden yazılıyor
+                k, self._duzeltildi, self._kirli = self._bekleyen
+                self._kelime = list(k); self._bekleyen = None
+            else:
+                # boşluk ya da işaret silindi: imleç önceki parçanın içinde, yazılacaklar bir parça olur
+                self._bas = False
             self.degisti = True
 
-    def kes(self):
+    def kes(self, bas=False):
+        """Kelime takibi kesilir. bas=False: imleç bilinmeyen bir yere gitti (ok tuşu, kısayol), sıradaki
+        boşluğa kadar yazılanlar saklanmaz. bas=True: yeni pencereye geçildi, sıradaki kelime temiz başlar."""
         with self.kilit:
-            self._kelime = []; self._son_taban = []
+            self._kelime = []; self._son_taban = []; self._bekleyen = None
             self._duzeltildi = False; self._kirli = False
+            self._bas = bool(bas)
 
     def sifre_kirlet(self):
         with self.kilit:
             self._kirli = True
 
     def _kelime_bitti(self, t):
-        k = "".join(self._kelime)
-        if self._duzeltildi and not self._kirli and kelime_saklanir_mi(k):
+        if self._kelime:
+            k, duz, kirli = "".join(self._kelime), self._duzeltildi, self._kirli
+        elif self._bekleyen is not None:
+            k, duz, kirli = self._bekleyen
+        else:
+            k, duz, kirli = "", False, True
+        self._bekleyen = None
+        if duz and not kirli and kelime_saklanir_mi(k):
             e = self.kelimeler.get(k)
             if e:
                 e["n"] += 1; e["son"] = int(t * 1000)

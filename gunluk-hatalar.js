@@ -39,7 +39,7 @@ window.GH = (function () {
       Object.keys(v.gunler).forEach(g => { const t = v.gunler[g] && v.gunler[g].tus; if (t) Object.keys(t).forEach(k => T.push(Object.assign({ t: k }, typeof t[k] === "object" ? t[k] : { h: t[k] }))); });
     }
     const tEkle = (k, x) => {
-      k = String(k || "").toLocaleLowerCase("tr"); if (k.length !== 1 || k === " ") return;
+      k = String(k || "").toLocaleLowerCase("tr"); if (k.length !== 1 || /\s/.test(k)) return; /* boşluk/Enter/Tab zor tuş sayılmaz */
       const o = typeof x === "object" && x ? x : { h: x };
       const h = sayi(o.h != null ? o.h : o.hata != null ? o.hata : o.w), n = sayi(o.n != null ? o.n : o.basis != null ? o.basis : o.toplam);
       const t = tus[k] || (tus[k] = { n: 0, h: 0, ms: 0 });

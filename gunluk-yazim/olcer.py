@@ -246,7 +246,7 @@ class Olcer:
         if hwnd != self._hwnd:
             self._hwnd = hwnd
             self._uyg = surec_adi(hwnd) if hwnd else ""
-            self.hesap.kes()
+            self.hesap.kes(bas=True)
             if self._uyg:
                 with self._kilit:
                     if self._uyg in self.son_uygulamalar:

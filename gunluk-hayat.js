@@ -83,6 +83,7 @@
   function zorTuslar(gunler) {
     const t = {};
     gunler.forEach(g => Object.keys(g.tuslar).forEach(k => {
+      if (/\s/.test(k)) return; /* boşluk, Enter, Tab tabloda boş satır olur */
       const x = g.tuslar[k] || {}, n = sayi(x.n); if (!n) return;
       const a = t[k] || (t[k] = { n: 0, hata: 0, msTop: 0 });
       a.n += n; a.hata += sayi(x.hata); a.msTop += sayi(x.ms) * n;
