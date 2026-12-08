@@ -33,118 +33,148 @@ function mnYapi() {
   return y.filter(g => g.k ? var_.has(g.k) : g.alt.length);
 }
 
+let MN_Y = [];
+const MN_GRUP_IKON = { "Çalış": "pratik", "Sınav": "test", "İlerleme": "analiz" };
+const mnOk = '<svg class="mnOk" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+/* Üst düzey öğe: tek sayfa → data-git, grup → data-grup */
+function mnOge(g, i, klon, alt) {
+  const on = g.k ? g.k === aktif : g.alt.includes(aktif);
+  const veri = g.k ? ' data-git="' + g.k + '"' : ' data-grup="' + i + '"';
+  const tik = klon ? ' tabindex="-1"' : g.k ? ' onclick="mnGit(\'' + g.k + '\')" title="' + mnKisa(g.k) + '"' : ' aria-haspopup="true" onclick="mnAc(event,\'' + (alt ? "mnAG" : "mnG") + i + '\')"';
+  if (alt) return '<button class="mnAT' + (on ? " on" : "") + '"' + veri + tik + ">" + mnIkon(g.k || MN_GRUP_IKON[g.ad]) + "<span>" + g.ad + "</span></button>";
+  return '<button class="tab mnT' + (on ? " on" : "") + '"' + veri + tik + ">" + g.ad + (g.k ? "" : mnOk) + "</button>";
+}
+function mnListe(g, alt) { return g.alt.map(k => '<button class="mnDi' + (k === aktif ? " on" : "") + '" title="' + mnKisa(k) + '" onclick="mnGit(\'' + k + '\')">' + (alt ? mnIkon(k) : "") + mnAd(k) + "</button>").join(""); }
+function mnLensHTML(id, ic) { return '<div class="mnLens" id="' + id + '" aria-hidden="true"><div class="mnLensIc" id="' + id + 'Ic">' + ic + "</div></div>"; }
+
 function nav() {
   const el = $("#nav"); if (!el) return;
   el.classList.add("mn");
-  const yapi = mnYapi(), sag = SAYFALAR.filter(x => MN_SAG.includes(x[0]));
-  const ust = yapi.map((g, i) => {
-    if (g.k) return '<button class="tab mnT' + (g.k === aktif ? " on" : "") + '" title="' + mnKisa(g.k) + '" onclick="mnGit(\'' + g.k + '\')">' + g.ad + "</button>";
-    const on = g.alt.includes(aktif);
-    return '<div class="mnGrup"><button class="tab mnT' + (on ? " on" : "") + '" aria-haspopup="true" onclick="mnAc(event,\'mnG' + i + '\')">' + g.ad +
-      '<svg class="mnOk" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="mnDrop glass" id="mnG' + i + '">' +
-      g.alt.map(k => '<button class="mnDi' + (k === aktif ? " on" : "") + '" title="' + mnKisa(k) + '" onclick="mnGit(\'' + k + '\')">' + mnAd(k) + "</button>").join("") + "</div></div>";
-  }).join("");
-  const sheet = yapi.map(g => g.k ? null : g).filter(Boolean);
-  const tekler = yapi.filter(g => g.k).map(g => g.k).concat(sag.map(x => x[0]));
-  const kare = k => '<button class="' + (k === aktif ? "on" : "") + '" onclick="mnGit(\'' + k + '\')">' + mnIkon(k) + "<span>" + mnAd(k) + "</span></button>";
+  const yapi = MN_Y = mnYapi(), sag = SAYFALAR.filter(x => MN_SAG.includes(x[0]));
+  const ust = yapi.map((g, i) => g.k ? mnOge(g, i) : '<div class="mnGrup">' + mnOge(g, i) + '<div class="mnDrop glass" id="mnG' + i + '">' + mnListe(g) + "</div></div>").join("");
+  const klon = yapi.map((g, i) => g.k ? mnOge(g, i, 1) : '<div class="mnGrup">' + mnOge(g, i, 1) + "</div>").join("");
   el.innerHTML =
     '<div class="logo mnLogo" onclick="mnGit(\'home\')"><span class="mnMark">' +
       '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg></span>' +
       "<b>10 Parmak</b><span>Klavye Öğren</span></div>" +
-    '<div class="mnOrta" id="mnOrta">' + ust + '<div class="mnLens" id="mnLens" aria-hidden="true"><div class="mnLensIc" id="mnLensIc">' + mnKlon(yapi) + "</div></div></div>" +
-    '<div class="mnSag">' + sag.map(([k, t]) => '<button class="mnIb' + (k === aktif ? " on" : "") + '" title="' + t + " · " + mnKisa(k) + '" aria-label="' + t + '" onclick="mnGit(\'' + k + '\')">' + mnIkon(k) + "</button>").join("") + "</div>" +
-    '<div class="mnMobil"><span class="mnSayfa">' + mnAd(aktif) + '</span><button class="mnIb mnBurger" aria-label="Menü" onclick="mnAc(event,\'mnSheet\')"><svg class="mnI" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>' +
-    '<div class="mnSheet glass" id="mnSheet"><div class="mnBas">Genel</div><div class="mnIz">' + tekler.map(kare).join("") + "</div>" +
-      sheet.map(g => '<div class="mnBas">' + g.ad + '</div><div class="mnIz">' + g.alt.map(kare).join("") + "</div>").join("") + "</div>";
+    '<div class="mnOrta" id="mnOrta">' + ust + mnLensHTML("mnLens", klon) + "</div>" +
+    '<div class="mnSayfa">' + mnAd(aktif) + "</div>" +
+    '<div class="mnSag">' + sag.map(([k, t]) => '<button class="mnIb' + (k === aktif ? " on" : "") + '" title="' + t + " · " + mnKisa(k) + '" aria-label="' + t + '" onclick="mnGit(\'' + k + '\')">' + mnIkon(k) + "</button>").join("") + "</div>";
+  /* Telefon: altta sabit sekme çubuğu (nav'ın dışında; buzlu cam sabit konumu bozmasın diye) */
+  let alt = document.getElementById("mnAltCubuk");
+  if (!alt) { alt = document.createElement("nav"); alt.id = "mnAltCubuk"; alt.className = "glass"; alt.setAttribute("aria-label", "Sekmeler"); document.body.appendChild(alt); }
+  alt.innerHTML = '<div class="mnAltIc" id="mnAlt">' + yapi.map((g, i) => mnOge(g, i, 0, 1)).join("") + mnLensHTML("mnALens", yapi.map((g, i) => mnOge(g, i, 1, 1)).join("")) + "</div>" +
+    yapi.map((g, i) => g.k ? "" : '<div class="mnDrop mnAltDrop" id="mnAG' + i + '" data-i="' + i + '">' + mnListe(g, 1) + "</div>").join("");
+  document.body.classList.add("mnAltVar");
   mnPill();
 }
+
 /* ---------- Sıvı cam mercek (telefon sekme çubuğu tarzı) ----------
    Durunca: aktif sekmenin arkasında buzlu hap. Geçişte ya da sürüklerken: hap büyüyüp çubuktan taşan,
-   altındaki yazıyı büyüten, kenarları gökkuşağı kıran bir merceğe dönüşür; hızla yatay uzar, yaylanarak oturur. */
-function mnKlon(yapi) {
-  return yapi.map(g => g.k ? '<button class="tab mnT' + (g.k === aktif ? " on" : "") + '" tabindex="-1">' + g.ad + "</button>"
-    : '<div class="mnGrup"><button class="tab mnT' + (g.alt.includes(aktif) ? " on" : "") + '" tabindex="-1">' + g.ad + '<svg class="mnOk" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>').join("");
-}
-const ML = { tut: 0, x: 0, w: 0, vx: 0, vw: 0, L: 0, vL: 0, tx: 0, tw: 0, ilk: true, surukle: false, kos: false, son: 0 };
-function mnHedefler() {
-  const o = $("#mnOrta"); if (!o) return [];
+   altındaki yazıyı büyüten (içinde sekmelerin kopyası), kenarı gökkuşağı kıran bir merceğe dönüşür;
+   hızla yatay uzar, yaylanarak oturur. Üst menü ve telefondaki alt çubuk aynı motoru kullanır. */
+const mnDurum = () => ({ tut: 0, x: 0, w: 0, vx: 0, vw: 0, L: 0, vL: 0, tx: 0, tw: 0, ilk: true, surukle: false });
+const MN_KAP = [{ kap: "mnOrta", lens: "mnLens", S: mnDurum(), ky: 1 }, { kap: "mnAlt", lens: "mnALens", S: mnDurum(), ky: 1.25 }];
+let mnKosuyor = false, mnSon = 0;
+function mnHedefler(c) {
+  const o = document.getElementById(c.kap); if (!o || !o.offsetWidth) return [];
   const k = o.getBoundingClientRect();
-  return [...o.querySelectorAll(":scope > .mnT, :scope > .mnGrup > .mnT")].map(b => { const r = b.getBoundingClientRect(); return { b, x: r.left - k.left, w: r.width }; });
+  return [...o.querySelectorAll("[data-git]:not(.mnLensIc *),[data-grup]:not(.mnLensIc *)")].map(b => { const r = b.getBoundingClientRect(); return { b, x: r.left - k.left, w: r.width }; });
 }
 function mnPill(anlik) {
-  const on = mnHedefler().find(h => h.b.classList.contains("on"));
-  if (!on || !on.w) { const l = $("#mnLens"); if (l) l.style.opacity = 0; ML.ilk = true; return; }
-  if (Math.abs(on.x - ML.tx) > 1 && !ML.ilk && !anlik) ML.tut = performance.now() + 260;
-  ML.tx = on.x; ML.tw = on.w;
-  if (ML.ilk || anlik) { ML.x = on.x; ML.w = on.w; ML.vx = ML.vw = 0; ML.ilk = false; }
-  mnCiz(); mnKos();
+  MN_KAP.forEach(c => {
+    const S = c.S, on = mnHedefler(c).find(h => h.b.classList.contains("on"));
+    const l = document.getElementById(c.lens);
+    if (!on || !on.w) { if (l) l.style.opacity = 0; S.ilk = true; return; }
+    if (Math.abs(on.x - S.tx) > 1 && !S.ilk && !anlik) S.tut = performance.now() + 260;
+    S.tx = on.x; S.tw = on.w;
+    if (S.ilk || anlik) { S.x = on.x; S.w = on.w; S.vx = S.vw = 0; S.ilk = false; }
+    mnCiz(c);
+  });
+  mnKos();
 }
-function mnKos() { if (!ML.kos) { ML.kos = true; ML.son = performance.now(); requestAnimationFrame(mnAdim); } }
+function mnKos() { if (!mnKosuyor) { mnKosuyor = true; mnSon = performance.now(); requestAnimationFrame(mnAdim); } }
 function mnAdim(t) {
-  const dt = Math.min(0.032, (t - ML.son) / 1000); ML.son = t;
+  const dt = Math.min(0.032, (t - mnSon) / 1000); mnSon = t;
   const yay = (x, v, h, k, c) => { const a = k * (h - x) - c * v; v += a * dt; return [x + v * dt, v]; };
-  [ML.x, ML.vx] = yay(ML.x, ML.vx, ML.tx, ML.surukle ? 900 : 230, ML.surukle ? 52 : 22);
-  [ML.w, ML.vw] = yay(ML.w, ML.vw, ML.tw, 260, 26);
-  const hareket = ML.surukle || t < ML.tut || Math.abs(ML.tx - ML.x) > 3 || Math.abs(ML.vx) > 40;
-  [ML.L, ML.vL] = yay(ML.L, ML.vL, hareket ? 1 : 0, hareket ? 520 : 170, hareket ? 34 : 22);
-  mnCiz();
-  const dur = !ML.surukle && t >= ML.tut && Math.abs(ML.tx - ML.x) < .3 && Math.abs(ML.vx) < 2 && Math.abs(ML.tw - ML.w) < .3 && Math.abs(ML.L) < .004 && Math.abs(ML.vL) < .01;
-  if (dur) { ML.x = ML.tx; ML.w = ML.tw; ML.L = 0; ML.vx = ML.vw = ML.vL = 0; mnCiz(); ML.kos = false; return; }
-  requestAnimationFrame(mnAdim);
+  let devam = false;
+  MN_KAP.forEach(c => {
+    const S = c.S;
+    [S.x, S.vx] = yay(S.x, S.vx, S.tx, S.surukle ? 900 : 230, S.surukle ? 52 : 22);
+    [S.w, S.vw] = yay(S.w, S.vw, S.tw, 260, 26);
+    const hareket = S.surukle || t < S.tut || Math.abs(S.tx - S.x) > 3 || Math.abs(S.vx) > 40;
+    [S.L, S.vL] = yay(S.L, S.vL, hareket ? 1 : 0, hareket ? 520 : 170, hareket ? 34 : 22);
+    const dur = !S.surukle && t >= S.tut && Math.abs(S.tx - S.x) < .3 && Math.abs(S.vx) < 2 && Math.abs(S.tw - S.w) < .3 && Math.abs(S.L) < .004 && Math.abs(S.vL) < .01;
+    if (dur) { S.x = S.tx; S.w = S.tw; S.L = 0; S.vx = S.vw = S.vL = 0; } else devam = true;
+    mnCiz(c);
+  });
+  if (devam) requestAnimationFrame(mnAdim); else mnKosuyor = false;
 }
-function mnCiz() {
-  const l = $("#mnLens"), ic = $("#mnLensIc"), o = $("#mnOrta"); if (!l || !o) return;
-  const L = Math.max(0, Math.min(1.15, ML.L)), hiz = Math.abs(ML.vx);
-  const sx = 1 + .2 * L + Math.min(.32, hiz / 2600), sy = 1 + .44 * L - Math.min(.1, hiz / 7000);
+function mnCiz(c) {
+  const S = c.S, l = document.getElementById(c.lens), ic = document.getElementById(c.lens + "Ic"), o = document.getElementById(c.kap);
+  if (!l || !o || !ic || S.ilk) return;
+  const L = Math.max(0, Math.min(1.15, S.L)), hiz = Math.abs(S.vx);
+  const sx = 1 + .2 * L + Math.min(.32, hiz / 2600), sy = 1 + .44 * c.ky * L - Math.min(.1, hiz / 7000);
   l.style.opacity = 1;
-  l.style.width = ML.w + "px";
-  l.style.transform = "translateX(" + ML.x + "px) scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
+  l.style.width = S.w + "px";
+  l.style.transform = "translateX(" + S.x + "px) scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
   l.style.setProperty("--L", Math.min(1, L).toFixed(3));
-  ic.style.width = o.clientWidth + "px"; ic.style.transform = "translateX(" + (-ML.x) + "px)";
+  ic.style.width = o.clientWidth + "px"; ic.style.transform = "translateX(" + (-S.x) + "px)";
 }
-/* Sürükleyerek sekme seçme */
+/* Basılı tutup sekmeler arasında sürükleyerek seçme (fare ve dokunma) */
 (function () {
   let bas = null, oldu = false;
+  const kapBul = el => MN_KAP.find(c => el.closest && el.closest("#" + c.kap));
+  const yakin = (c, px) => { const hs = mnHedefler(c); return hs.reduce((a, h) => Math.abs(h.x + h.w / 2 - px) < Math.abs(a.x + a.w / 2 - px) ? h : a, hs[0]); };
   document.addEventListener("pointerdown", e => {
-    const o = e.target.closest && e.target.closest("#mnOrta"); if (!o || e.button || e.target.closest(".mnDrop")) return;
-    bas = { x: e.clientX, id: e.pointerId }; oldu = false;
-    if (e.target.closest(".mnT.on")) { ML.tut = performance.now() + 220; mnKos(); }
+    const c = kapBul(e.target); if (!c || e.button) return;
+    bas = { x: e.clientX, id: e.pointerId, c }; oldu = false;
+    if (e.target.closest(".on")) { c.S.tut = performance.now() + 220; mnKos(); }
   });
   document.addEventListener("pointermove", e => {
     if (!bas || e.pointerId !== bas.id) return;
-    const o = $("#mnOrta"); if (!o) return;
-    if (!oldu && Math.abs(e.clientX - bas.x) > 6) { oldu = true; ML.surukle = true; mnKapat(); try { o.setPointerCapture(e.pointerId); } catch (_) {} }
+    const c = bas.c, o = document.getElementById(c.kap); if (!o) return;
+    if (!oldu && Math.abs(e.clientX - bas.x) > 6) { oldu = true; c.S.surukle = true; mnKapat(); try { o.setPointerCapture(e.pointerId); } catch (_) {} }
     if (!oldu) return;
-    const k = o.getBoundingClientRect(), px = e.clientX - k.left, hs = mnHedefler();
-    const yak = hs.reduce((a, h) => Math.abs(h.x + h.w / 2 - px) < Math.abs(a.x + a.w / 2 - px) ? h : a, hs[0]);
-    ML.tw = yak.w; ML.tx = Math.max(-8, Math.min(k.width - yak.w + 8, px - yak.w / 2)); mnKos();
+    const k = o.getBoundingClientRect(), px = e.clientX - k.left, h = yakin(c, px);
+    c.S.tw = h.w; c.S.tx = Math.max(-8, Math.min(k.width - h.w + 8, px - h.w / 2)); mnKos();
   });
   const birak = e => {
-    if (!bas || e.pointerId !== bas.id) return; bas = null;
+    if (!bas || e.pointerId !== bas.id) return;
+    const c = bas.c; bas = null;
     if (!oldu) return;
-    ML.surukle = false;
-    const hs = mnHedefler(), mx = ML.tx + ML.tw / 2;
-    const yak = hs.reduce((a, h) => Math.abs(h.x + h.w / 2 - mx) < Math.abs(a.x + a.w / 2 - mx) ? h : a, hs[0]);
+    c.S.surukle = false;
+    const h = yakin(c, c.S.tx + c.S.tw / 2);
     const yut = ev => { ev.stopPropagation(); ev.preventDefault(); };
     document.addEventListener("click", yut, { capture: true, once: true });
     setTimeout(() => document.removeEventListener("click", yut, { capture: true }), 60);
-    const g = yak.b.closest(".mnGrup");
-    if (!g) { const k = (yak.b.getAttribute("onclick") || "").match(/mnGit\('([^']+)'\)/); if (k) mnGit(k[1]); else mnPill(); }
-    else { const ilk = g.querySelector(".mnDi.on") || g.querySelector(".mnDi"); const k = ilk && (ilk.getAttribute("onclick") || "").match(/mnGit\('([^']+)'\)/); if (k) mnGit(k[1]); else mnPill(); }
+    let k = h && h.b.dataset.git;
+    if (h && h.b.dataset.grup != null) { const g = MN_Y[+h.b.dataset.grup]; k = g && (g.alt.includes(aktif) ? aktif : g.alt[0]); }
+    if (k && k !== aktif) mnGit(k); else mnPill();
   };
   document.addEventListener("pointerup", birak); document.addEventListener("pointercancel", birak);
 })();
-function mnAc(e, id) { e.stopPropagation(); const d = document.getElementById(id), ac = !d.classList.contains("acik"); mnKapat(); if (ac) { d.classList.add("acik"); $("#nav").classList.remove("mnGizli"); } }
-function mnKapat() { document.querySelectorAll("#nav .acik").forEach(d => d.classList.remove("acik")); }
+function mnAc(e, id) {
+  e.stopPropagation(); const d = document.getElementById(id), ac = !d.classList.contains("acik"); mnKapat();
+  if (!ac) return;
+  d.classList.add("acik"); $("#nav").classList.remove("mnGizli"); document.body.classList.remove("mnAltGizli");
+  if (d.classList.contains("mnAltDrop")) { /* alt çubukta: düğmenin üstüne ortala, ekrandan taşırma */
+    const b = document.querySelector('#mnAlt [data-grup="' + d.dataset.i + '"]'), k = d.parentNode.getBoundingClientRect(), r = b.getBoundingClientRect();
+    const sol = Math.max(0, Math.min(k.width - d.offsetWidth, r.left - k.left + r.width / 2 - d.offsetWidth / 2)); d.style.left = sol + "px";
+  }
+}
+function mnKapat() { document.querySelectorAll("#nav .acik,#mnAltCubuk .acik").forEach(d => d.classList.remove("acik")); }
 function mnGit(k) { mnKapat(); gezin(k); }
-document.addEventListener("click", e => { if (!e.target.closest(".mnDrop,.mnSheet")) mnKapat(); });
+document.addEventListener("click", e => { if (!e.target.closest(".mnDrop")) mnKapat(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") mnKapat(); }, true);
-/* Aşağı kaydırınca gizle, yukarı kaydırınca göster */
+/* Aşağı kaydırınca gizle (üst menü ve alt çubuk), yukarı kaydırınca göster */
 let mnY = window.scrollY;
 window.addEventListener("scroll", () => {
   const y = window.scrollY, n = $("#nav"); if (!n) return;
   if (Math.abs(y - mnY) < 6) return;
-  if (y > mnY && y > 90 && !n.querySelector(".acik")) n.classList.add("mnGizli"); else if (y < mnY || y <= 90) n.classList.remove("mnGizli");
+  const gizle = y > mnY && y > 90 && !document.querySelector("#nav .acik,#mnAltCubuk .acik");
+  if (gizle) { n.classList.add("mnGizli"); document.body.classList.add("mnAltGizli"); }
+  else if (y < mnY || y <= 90) { n.classList.remove("mnGizli"); document.body.classList.remove("mnAltGizli"); }
   mnY = y;
 }, { passive: true });
 let mnZaman; window.addEventListener("resize", () => { clearTimeout(mnZaman); mnZaman = setTimeout(() => mnPill(true), 80); });
