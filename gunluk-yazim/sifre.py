@@ -79,7 +79,10 @@ class SifreIzleyici:
         try:
             import comtypes
             import comtypes.client
-            comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
+            try:
+                comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
+            except OSError:
+                pass  # comtypes içe aktarılırken bu iş parçacığını zaten başlatmış olabilir
             comtypes.client.GetModule("UIAutomationCore.dll")
             from comtypes.gen.UIAutomationClient import CUIAutomation, IUIAutomation
             self._uia = comtypes.client.CreateObject(CUIAutomation, interface=IUIAutomation)
