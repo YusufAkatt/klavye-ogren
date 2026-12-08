@@ -55,7 +55,7 @@
   }
   const onbellek = new Map();
   /* Kütüphanedeki ünlem/ses kelimeleri (aa, hah, aah) ve hoş olmayan birkaç kelime ders metnine girmez */
-  const KOTU = /^(.)\1|(.)\2\2|^(ha|hı|he)(ha|hı|he)$/u, YASAK = new Set(["salak", "kaka", "aptal", "lan", "gerizekalı", "hah", "ahh", "kiş"]);
+  const KOTU = /^(.)\1|(.)\2\2|^(ha|hı|he)(ha|hı|he)$/u, YASAK = new Set(["salak", "kaka", "aptal", "lan", "gerizekalı", "hah", "ahh", "kiş", "iğrenç", "çirkin", "salaklık", "kahrolası", "lanet"]);
   function kisitliBirimler(izinli, icerir) {
     const anahtar = izinli + "|" + (icerir || "") + "|" + IC.kelimeler.length;
     if (onbellek.has(anahtar)) return onbellek.get(anahtar);
