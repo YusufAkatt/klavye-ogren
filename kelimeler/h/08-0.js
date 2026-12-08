@@ -1,1 +1,0 @@
-HARF_PARCA("08-0","yu yo oy uyu yoo oo pop popo oyu uy uyuyup uyup oyup popoyu oyuğu yığ yığıp yoğu popu yoğ poy");

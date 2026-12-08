@@ -1,67 +1,72 @@
-/* ===================== Harf dizini: seçilen harflerle yazılabilen TÜM kütüphane kelimeleri =====================
-   1 milyonluk kütüphane (kelimeler/k*.js) bir de harf dizini olarak kelimeler/h/ klasöründe durur:
-   kelimeler, içerdikleri harflerin klavye bölgesine göre (6 grup: sol/sağ ana, üst, alt) 64 kovaya ayrılmış,
-   her kova sıklık sırasıyla ~250 KB'lık parçalara bölünmüştür (araclar/harf-dizin-kur.py üretir).
-   Harf seçilince yalnız o harflerin dokunduğu bölgelerin kovaları, en sık kelimelerden başlayarak indirilir;
-   seçilen harfler DIŞINDA harf içeren hiçbir kelime alınmaz.
+/* ===================== Harf dizini: seçilen harflerle yazılabilen TÜM havuz kelimeleri =====================
+   Havuz (kelimeler/k*.js + kelimeler/kaynak/*.txt, milyonlarca kelime) araclar/havuz-kur.py ile
+   kelimeler/p/ altında harf gruplarına ve sıklık katmanlarına ayrılmış sıkıştırılmış bloklar olarak durur.
+   Asıl iş havuz-isci.js'te, arka plan işçisinde (Web Worker) yapılır: yalnız gereken bloklar
+   (HTTP Range ile) iner, açılır, süzülür; inen her şey tarayıcı önbelleğinde kalır. Sayfa donmaz.
+   Seçilen harfler DIŞINDA harf içeren hiçbir kelime gelmez.
 
-   HARF_DIZIN.hazirla(harf) -> Promise   (arka planda indirir; bitince / ilerledikçe "harfdizin" olayı)
+   HARF_DIZIN.hazirla(harf) -> Promise   (arka planda indirir; ilerledikçe ve bitince "harfdizin" olayı)
    HARF_DIZIN.kelimeler(harf) -> dizi    (şu ana kadar bulunanlar, kabaca sıklık sırasında; yoksa [])
+   HARF_DIZIN.hazirMi(harf) -> bool
    Oyunlar (harf-secici.js), ders metinleri (anlamli-metin.js) ve akıllı mod bunu kullanır. */
 (function () {
   "use strict";
-  const B = window.HARF_DIZIN_BILGI; if (!B) return;
-  const HEDEF = 80000;               /* bu kadar kelime bulununca indirmeyi bırak (geniş seçimlerde gereksiz indirme olmasın) */
-  const gi = {}; B.gruplar.forEach((g, i) => [...g].forEach(c => gi[c] = i));
-  const TUHAF = /(.)\1\1|^(.)\2/u; /* aaa, hmmm, aah gibi ses kelimeleri */
-  const gelen = {}, sonuc = new Map(), bekleyen = new Map();
-  window.HARF_PARCA = function (ad, s) { gelen[ad] = s; };
+  const S = window.HAVUZ_SURUM; if (!S || typeof DecompressionStream === "undefined") return;
+  const HEDEF = 100000;   /* bu kadar kelime bulununca daha seyrek katmanlara inme */
+  const HARFLER = "abcçdefgğhıijklmnoöprsştuüvyzqwx";
+  const sonuc = new Map(), bekleyen = new Map();
 
-  const anahtar = h => [...new Set([...trLower(String(h || ""))].filter(c => c in gi))].sort().join("");
-
-  function parcaYukle(ad) {
-    return new Promise(ok => {
-      const sc = document.createElement("script");
-      sc.src = "kelimeler/h/" + ad + ".js?v=" + (B.surum || 1); sc.async = true;
-      const bit = s => { sc.remove(); delete gelen[ad]; ok(s ? s.split(" ") : []); };
-      sc.onload = () => bit(gelen[ad]); sc.onerror = () => bit(null);
-      document.head.appendChild(sc);
-    });
-  }
+  const anahtar = h => [...new Set([...trLower(String(h || ""))].filter(c => HARFLER.includes(c)))].sort().join("");
 
   let olayZaman = null;
-  const olay = () => { clearTimeout(olayZaman); olayZaman = setTimeout(() => window.dispatchEvent(new Event("harfdizin")), 150); };
+  const olay = () => { if (olayZaman) return; olayZaman = setTimeout(() => { olayZaman = null; window.dispatchEvent(new Event("harfdizin")); }, 200); };
+
+  function al(m) {
+    const r = sonuc.get(m.anahtar);
+    if (m.tip === "parca") { if (r) for (const w of m.kelimeler) r.push(w); olay(); return; }
+    if (r) r.tamam = true;
+    if (m.tip === "hata" && r) r.hata = m.hata;
+    const b = bekleyen.get(m.anahtar); if (b) { bekleyen.delete(m.anahtar); b(r || []); }
+    olay();
+  }
+
+  const taban = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
+  let isci = null;
+  function isciAl() {
+    if (isci) return isci;
+    try { isci = new Worker("havuz-isci.js?v=" + S.surum); isci.onmessage = e => al(e.data); isci.onerror = () => { isci = yerel(); isci.postMessage({ tip: "kur", taban, surum: S.surum }); bekleyen.forEach((f, k) => isci.postMessage({ tip: "hazirla", anahtar: k, hedef: HEDEF })); }; }
+    catch (e) { isci = yerel(); }
+    isci.postMessage({ tip: "kur", taban, surum: S.surum });
+    return isci;
+  }
+  /* Worker açılamazsa (eski tarayıcı, file:// açılış) aynı kod ana sayfada */
+  function yerel() {
+    const y = { kuyruk: [], postMessage(m) { this.kuyruk.push(m); } };
+    const sc = document.createElement("script"); sc.src = "havuz-isci.js?v=" + S.surum;
+    sc.onload = () => { const g = window.HavuzIsciYerel(al); isci = g; y.kuyruk.forEach(m => g.postMessage(m)); };
+    document.head.appendChild(sc);
+    return y;
+  }
 
   function hazirla(harf) {
     const k = anahtar(harf);
     if (!k) return Promise.resolve([]);
-    if (sonuc.has(k) && sonuc.get(k).tamam) return Promise.resolve(sonuc.get(k));
-    if (bekleyen.has(k)) return bekleyen.get(k);
-    const set = new Set(k);
-    let gm = 0; [...k].forEach(c => gm |= 1 << gi[c]);
-    /* gereken parçalar: kova maskesi seçilen grupların alt kümesi olanlar; en sık kelimeden başlayarak */
-    const parcalar = [];
-    Object.keys(B.kova).forEach(m => { if ((m & ~gm) === 0) B.kova[m].forEach((p, n) => parcalar.push({ ad: (+m).toString(16).padStart(2, "0") + "-" + n, sira: p[0] })); });
-    parcalar.sort((a, b) => a.sira - b.sira);
-    const r = []; r.tamam = false; sonuc.set(k, r);
-    if (sonuc.size > 8) sonuc.delete(sonuc.keys().next().value);
-    const uyar = w => { if (TUHAF.test(w)) return false; for (const c of w) if (!set.has(c)) return false; return true; };
-    let i = 0;
-    const isci = () => {
-      if (i >= parcalar.length || r.length >= HEDEF) return Promise.resolve();
-      const p = parcalar[i++];
-      return parcaYukle(p.ad).then(a => { for (const w of a) if (uyar(w)) r.push(w); olay(); return isci(); });
-    };
-    const s = Promise.all([isci(), isci(), isci()]).then(() => { r.tamam = true; bekleyen.delete(k); olay(); return r; });
-    bekleyen.set(k, s);
-    return s;
+    const r0 = sonuc.get(k);
+    if (r0 && r0.tamam && !r0.hata) return Promise.resolve(r0);
+    if (bekleyen.has(k)) return bekleyen.get(k).p;
+    const r = []; r.tamam = false; sonuc.delete(k); sonuc.set(k, r);
+    if (sonuc.size > 8) { for (const kk of sonuc.keys()) { if (!bekleyen.has(kk)) { sonuc.delete(kk); break; } } }
+    let ok; const p = new Promise(x => ok = x);
+    const f = v => ok(v); f.p = p; bekleyen.set(k, f);
+    isciAl().postMessage({ tip: "hazirla", anahtar: k, hedef: HEDEF });
+    return p;
   }
 
   window.HARF_DIZIN = {
     hazirla,
     kelimeler: harf => sonuc.get(anahtar(harf)) || [],
     hazirMi: harf => { const r = sonuc.get(anahtar(harf)); return !!(r && r.tamam); },
-    toplam: B.toplam
+    toplam: S.toplam
   };
 
   /* Önden hazırlık: oyunlarda seçili harfler, öğrenilen harfler ve sıradaki dersin harfleri */
@@ -73,6 +78,6 @@
       l.filter(Boolean).reduce((p, h) => p.then(() => hazirla(h)), Promise.resolve());
     } catch (e) {}
   }
-  const basla = () => setTimeout(onden, 2500);
+  const basla = () => setTimeout(onden, 1500);
   if (document.readyState === "complete") basla(); else window.addEventListener("load", basla);
 })();

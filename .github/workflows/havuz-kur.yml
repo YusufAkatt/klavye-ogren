@@ -1,0 +1,38 @@
+# Kelime havuzu: kaynak dosyaları değişince harf dizinini (kelimeler/p, kelimeler/bilgi.js) yeniden kurar.
+# Yeni kelime eklemek için kelimeler/kaynak/NN-ad.txt koyup push etmek yeterli.
+name: Kelime havuzunu kur
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kelimeler/kaynak/**"
+      - "kelimeler/k[0-9][0-9].js"
+      - "araclar/havuz-kur.py"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: havuz-kur
+  cancel-in-progress: false
+jobs:
+  kur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kur ve gönder
+        run: |
+          git config user.name "havuz-kurucu"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 araclar/havuz-kur.py
+            git add -A kelimeler/p kelimeler/bilgi.js
+            git diff --cached --quiet && exit 0
+            git commit -qm "Kelime havuzu dizini yeniden kuruldu (otomatik)"
+            git push origin HEAD:main && exit 0
+            sleep $((i*5))
+          done
+          exit 1
