@@ -32,7 +32,6 @@ function mnYapi() {
   const v = y.find(g => g.ad === MN_VARSAYILAN); if (v) v.alt.push(...yeni);
   return y.filter(g => g.k ? var_.has(g.k) : g.alt.length);
 }
-let mnPillSon = null;
 
 function nav() {
   const el = $("#nav"); if (!el) return;
@@ -52,23 +51,89 @@ function nav() {
     '<div class="logo mnLogo" onclick="mnGit(\'home\')"><span class="mnMark">' +
       '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg></span>' +
       "<b>10 Parmak</b><span>Klavye Öğren</span></div>" +
-    '<div class="mnOrta" id="mnOrta"><span class="mnPill" id="mnPill"></span>' + ust + "</div>" +
+    '<div class="mnOrta" id="mnOrta">' + ust + '<div class="mnLens" id="mnLens" aria-hidden="true"><div class="mnLensIc" id="mnLensIc">' + mnKlon(yapi) + "</div></div></div>" +
     '<div class="mnSag">' + sag.map(([k, t]) => '<button class="mnIb' + (k === aktif ? " on" : "") + '" title="' + t + " · " + mnKisa(k) + '" aria-label="' + t + '" onclick="mnGit(\'' + k + '\')">' + mnIkon(k) + "</button>").join("") + "</div>" +
     '<div class="mnMobil"><span class="mnSayfa">' + mnAd(aktif) + '</span><button class="mnIb mnBurger" aria-label="Menü" onclick="mnAc(event,\'mnSheet\')"><svg class="mnI" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>' +
     '<div class="mnSheet glass" id="mnSheet"><div class="mnBas">Genel</div><div class="mnIz">' + tekler.map(kare).join("") + "</div>" +
       sheet.map(g => '<div class="mnBas">' + g.ad + '</div><div class="mnIz">' + g.alt.map(kare).join("") + "</div>").join("") + "</div>";
   mnPill();
 }
-function mnPill() {
-  const p = $("#mnPill"), on = document.querySelector("#mnOrta .mnT.on");
-  if (!p) return;
-  if (!on || !on.offsetWidth) { p.style.opacity = 0; mnPillSon = null; return; }
-  const kutu = $("#mnOrta").getBoundingClientRect(), r = on.getBoundingClientRect();
-  const yeni = { x: r.left - kutu.left, w: r.width };
-  if (mnPillSon) { p.style.transition = "none"; p.style.transform = "translateX(" + mnPillSon.x + "px)"; p.style.width = mnPillSon.w + "px"; void p.offsetWidth; p.style.transition = ""; }
-  p.style.opacity = 1; p.style.transform = "translateX(" + yeni.x + "px)"; p.style.width = yeni.w + "px";
-  mnPillSon = yeni;
+/* ---------- Sıvı cam mercek (telefon sekme çubuğu tarzı) ----------
+   Durunca: aktif sekmenin arkasında buzlu hap. Geçişte ya da sürüklerken: hap büyüyüp çubuktan taşan,
+   altındaki yazıyı büyüten, kenarları gökkuşağı kıran bir merceğe dönüşür; hızla yatay uzar, yaylanarak oturur. */
+function mnKlon(yapi) {
+  return yapi.map(g => g.k ? '<button class="tab mnT' + (g.k === aktif ? " on" : "") + '" tabindex="-1">' + g.ad + "</button>"
+    : '<div class="mnGrup"><button class="tab mnT' + (g.alt.includes(aktif) ? " on" : "") + '" tabindex="-1">' + g.ad + '<svg class="mnOk" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>').join("");
 }
+const ML = { tut: 0, x: 0, w: 0, vx: 0, vw: 0, L: 0, vL: 0, tx: 0, tw: 0, ilk: true, surukle: false, kos: false, son: 0 };
+function mnHedefler() {
+  const o = $("#mnOrta"); if (!o) return [];
+  const k = o.getBoundingClientRect();
+  return [...o.querySelectorAll(":scope > .mnT, :scope > .mnGrup > .mnT")].map(b => { const r = b.getBoundingClientRect(); return { b, x: r.left - k.left, w: r.width }; });
+}
+function mnPill(anlik) {
+  const on = mnHedefler().find(h => h.b.classList.contains("on"));
+  if (!on || !on.w) { const l = $("#mnLens"); if (l) l.style.opacity = 0; ML.ilk = true; return; }
+  if (Math.abs(on.x - ML.tx) > 1 && !ML.ilk && !anlik) ML.tut = performance.now() + 260;
+  ML.tx = on.x; ML.tw = on.w;
+  if (ML.ilk || anlik) { ML.x = on.x; ML.w = on.w; ML.vx = ML.vw = 0; ML.ilk = false; }
+  mnCiz(); mnKos();
+}
+function mnKos() { if (!ML.kos) { ML.kos = true; ML.son = performance.now(); requestAnimationFrame(mnAdim); } }
+function mnAdim(t) {
+  const dt = Math.min(0.032, (t - ML.son) / 1000); ML.son = t;
+  const yay = (x, v, h, k, c) => { const a = k * (h - x) - c * v; v += a * dt; return [x + v * dt, v]; };
+  [ML.x, ML.vx] = yay(ML.x, ML.vx, ML.tx, ML.surukle ? 900 : 230, ML.surukle ? 52 : 22);
+  [ML.w, ML.vw] = yay(ML.w, ML.vw, ML.tw, 260, 26);
+  const hareket = ML.surukle || t < ML.tut || Math.abs(ML.tx - ML.x) > 3 || Math.abs(ML.vx) > 40;
+  [ML.L, ML.vL] = yay(ML.L, ML.vL, hareket ? 1 : 0, hareket ? 520 : 170, hareket ? 34 : 22);
+  mnCiz();
+  const dur = !ML.surukle && t >= ML.tut && Math.abs(ML.tx - ML.x) < .3 && Math.abs(ML.vx) < 2 && Math.abs(ML.tw - ML.w) < .3 && Math.abs(ML.L) < .004 && Math.abs(ML.vL) < .01;
+  if (dur) { ML.x = ML.tx; ML.w = ML.tw; ML.L = 0; ML.vx = ML.vw = ML.vL = 0; mnCiz(); ML.kos = false; return; }
+  requestAnimationFrame(mnAdim);
+}
+function mnCiz() {
+  const l = $("#mnLens"), ic = $("#mnLensIc"), o = $("#mnOrta"); if (!l || !o) return;
+  const L = Math.max(0, Math.min(1.15, ML.L)), hiz = Math.abs(ML.vx);
+  const sx = 1 + .2 * L + Math.min(.32, hiz / 2600), sy = 1 + .44 * L - Math.min(.1, hiz / 7000);
+  l.style.opacity = 1;
+  l.style.width = ML.w + "px";
+  l.style.transform = "translateX(" + ML.x + "px) scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
+  l.style.setProperty("--L", Math.min(1, L).toFixed(3));
+  ic.style.width = o.clientWidth + "px"; ic.style.transform = "translateX(" + (-ML.x) + "px)";
+}
+/* Sürükleyerek sekme seçme */
+(function () {
+  let bas = null, oldu = false;
+  document.addEventListener("pointerdown", e => {
+    const o = e.target.closest && e.target.closest("#mnOrta"); if (!o || e.button || e.target.closest(".mnDrop")) return;
+    bas = { x: e.clientX, id: e.pointerId }; oldu = false;
+    if (e.target.closest(".mnT.on")) { ML.tut = performance.now() + 220; mnKos(); }
+  });
+  document.addEventListener("pointermove", e => {
+    if (!bas || e.pointerId !== bas.id) return;
+    const o = $("#mnOrta"); if (!o) return;
+    if (!oldu && Math.abs(e.clientX - bas.x) > 6) { oldu = true; ML.surukle = true; mnKapat(); try { o.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (!oldu) return;
+    const k = o.getBoundingClientRect(), px = e.clientX - k.left, hs = mnHedefler();
+    const yak = hs.reduce((a, h) => Math.abs(h.x + h.w / 2 - px) < Math.abs(a.x + a.w / 2 - px) ? h : a, hs[0]);
+    ML.tw = yak.w; ML.tx = Math.max(-8, Math.min(k.width - yak.w + 8, px - yak.w / 2)); mnKos();
+  });
+  const birak = e => {
+    if (!bas || e.pointerId !== bas.id) return; bas = null;
+    if (!oldu) return;
+    ML.surukle = false;
+    const hs = mnHedefler(), mx = ML.tx + ML.tw / 2;
+    const yak = hs.reduce((a, h) => Math.abs(h.x + h.w / 2 - mx) < Math.abs(a.x + a.w / 2 - mx) ? h : a, hs[0]);
+    const yut = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener("click", yut, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener("click", yut, { capture: true }), 60);
+    const g = yak.b.closest(".mnGrup");
+    if (!g) { const k = (yak.b.getAttribute("onclick") || "").match(/mnGit\('([^']+)'\)/); if (k) mnGit(k[1]); else mnPill(); }
+    else { const ilk = g.querySelector(".mnDi.on") || g.querySelector(".mnDi"); const k = ilk && (ilk.getAttribute("onclick") || "").match(/mnGit\('([^']+)'\)/); if (k) mnGit(k[1]); else mnPill(); }
+  };
+  document.addEventListener("pointerup", birak); document.addEventListener("pointercancel", birak);
+})();
 function mnAc(e, id) { e.stopPropagation(); const d = document.getElementById(id), ac = !d.classList.contains("acik"); mnKapat(); if (ac) { d.classList.add("acik"); $("#nav").classList.remove("mnGizli"); } }
 function mnKapat() { document.querySelectorAll("#nav .acik").forEach(d => d.classList.remove("acik")); }
 function mnGit(k) { mnKapat(); gezin(k); }
@@ -82,6 +147,6 @@ window.addEventListener("scroll", () => {
   if (y > mnY && y > 90 && !n.querySelector(".acik")) n.classList.add("mnGizli"); else if (y < mnY || y <= 90) n.classList.remove("mnGizli");
   mnY = y;
 }, { passive: true });
-let mnZaman; window.addEventListener("resize", () => { clearTimeout(mnZaman); mnZaman = setTimeout(() => { mnPillSon = null; mnPill(); }, 80); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mnPillSon = null; mnPill(); });
+let mnZaman; window.addEventListener("resize", () => { clearTimeout(mnZaman); mnZaman = setTimeout(() => mnPill(true), 80); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => mnPill(true));
 nav();
