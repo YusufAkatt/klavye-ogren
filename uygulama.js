@@ -532,7 +532,7 @@ function pratik() {
     (kats.length && !ozel && !alinti ? H("Konu", sg("pr.kat", [["", "Karışık"]].concat(kats.map(c => [c.id, c.ad])), pr.kat), "Seçilen konudan art arda anlamlı paragraflar gelir") : "") +
     (alinti ? "" : H("Hedef", sg("pr.hedef", [["sure", "Süre"], ["kelime", "Kelime sayısı"]], pr.hedef)) +
     (pr.hedef === "sure" ? H("Süre", sg("pr.sure", sureSec, pr.sure)) : H("Kelime", sg("pr.kelime", [[25, "25 kelime"], [50, "50 kelime"]], pr.kelime)))) +
-    (uretilen ? H("Tuşlar", sg("pr.izinli", [[true, "Öğrendiklerim"], [false, "Tüm harfler"]], pr.izinli)) : "") +
+    (uretilen ? H("Tuşlar", sg("pr.izinli", [[true, "Öğrendiklerim"], [false, "Tüm harfler"]], pr.izinli), pr.izinli && window.PA && !PA.yeterli(ogrenilenIzin()) ? "Açtığın harflerle henüz anlamlı paragraf kurulamıyor; tüm harflerle yazılır. Harf harf çalışmak için Dersler'e geç." : "Öğrendiklerim: yalnız açtığın harflerle yazılabilen cümleler") : "") +
     H("Hata olursa", sg("pr.hata", [["devam", "Devam et"], ["dur", "Doğrusuna kadar dur"], ["hatasiz", "Hatasız (ilk hatada biter)"]], pr.hata)) +
     H("Kör mod", sg("pr.kor", [[false, "Kapalı"], [true, "Açık"]], pr.kor), "Klavye çizimi ve parmak ipucu gizlenir") +
     '</div><div class="btns"><button class="primary" onclick="pratikBaslat()">Başla (Enter)</button></div></section>' +
@@ -555,7 +555,8 @@ function pratikBaslat() {
   sonBaslat = pratikBaslat;
   if (pr.tur === "alinti" && window.ALINTILAR) return alintiBaslat();
   const ozel = pr.tur === "ozel", kelimeMod = pr.hedef === "kelime";
-  const izin = (pr.kat || ozel) ? null : pr.izinli ? ogrenilenIzin() : null;
+  let izin = (pr.kat || ozel) ? null : pr.izinli ? ogrenilenIzin() : null;
+  if (izin && window.PA && !PA.yeterli(izin)) izin = null; /* anlamlı metin için henüz yeterli harf açılmadı */
   const uz = kelimeMod ? pr.kelime * 9 : (pr.sure ? Math.max(400, pr.sure * 8) : 250);
   let m;
   if (ozel) { m = temizMetin(save.ozelMetin); if (m.length < 5) { modal('<h2>Önce metin yapıştır</h2><p class="muted">"Kendi metnim" için en az birkaç kelimelik bir metin gerekiyor.</p><div class="btns"><button class="primary" onclick="modalKapat()">Tamam</button></div>'); return; } }

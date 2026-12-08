@@ -32,7 +32,7 @@ window.PA = (function () {
     if (Array.isArray(P)) P.forEach((k, i) => ekle(k.id || "k" + i, k.ad || k.baslik || k.konu || "Konu " + (i + 1), k.paragraflar || k.metinler || k.p));
     else if (P && typeof P === "object") Object.keys(P).forEach(id => { const k = P[id]; Array.isArray(k) ? ekle(id, id, k) : ekle(id, k.ad || k.baslik || id, k.paragraflar || k.metinler || k.p); });
     ((IC && IC.pratikKategorileri) || []).forEach(c => { if (c.id !== "kelimeler") ekle(c.id, c.ad, c.ham || c.metinler); });
-    if (IC && IC.paragraflar && IC.paragraflar.length) ekle("cesitli", "Çeşitli", IC.paragraflar);
+    if (!out.length && IC && IC.paragraflar && IC.paragraflar.length) ekle("cesitli", "Çeşitli", IC.paragraflar);
     out.forEach(k => { k.p = [...new Set(k.ham.map(duz).filter(x => x.split(" ").length >= 8))]; });
     return out.filter(k => k.p.length);
   }
@@ -50,6 +50,13 @@ window.PA = (function () {
     return (C = [...s].filter(Boolean));
   }
   /* kaynak dosyalar geç yüklenirse önbelleği yenile */
+  /* öğrenilen harflerle pratiğe yetecek kadar tam cümle var mı */
+  const yet = {};
+  function yeterli(izinli) {
+    if (!izinli) return true;
+    if (yet[izinli] == null) yet[izinli] = cumleler().filter(c => uygun(c, izinli)).reduce((t, c) => t + c.length, 0) >= 600;
+    return yet[izinli];
+  }
   function yenile() { K = null; C = null; }
 
   const tazeOnce = l => { const t = l.filter(x => !SON.var(x)); return shuffle(t).concat(shuffle(l.filter(x => SON.var(x)))); };
@@ -89,11 +96,8 @@ window.PA = (function () {
     const hedef = o.uzunluk || 250, izin = o.izinli || null;
     let m = o.tur === "cumle" ? cumleMetin(hedef, izin) : paragrafMetin(hedef, izin, o.konu);
     if (!m && o.tur !== "cumle") m = cumleMetin(hedef, izin);
-    /* harflerin çoğu henüz açılmadıysa: dersler bölümünün kısıtlı anlamlı cümle üreticisi */
-    if (!m && izin && typeof window.anlamliMetin === "function") { try { m = window.anlamliMetin({ izinli: izin, uzunluk: hedef }); } catch (e) { m = null; } }
-    /* son çare: öğrenilen harflerle eski üretici (yalnız harflerin çok azı açıkken) */
-    if (!m && izin) m = eskiMetin({ tur: "kelime", izinli: izin, uzunluk: hedef });
-    if (!m) m = cumleMetin(hedef, null);
+    /* öğrenilen harflerle yeterli anlamlı cümle yoksa kelime yığını vermek yerine tüm harflerle anlamlı metin */
+    if (!m) m = o.tur === "cumle" ? cumleMetin(hedef, null) : paragrafMetin(hedef, null, o.konu) || cumleMetin(hedef, null);
     SON.metin(m.slice(0, 400));
     return m;
   }
@@ -124,5 +128,5 @@ window.PA = (function () {
     return eskiMetin.apply(this, arguments);
   };
   window.addEventListener("load", yenile);
-  return { konular, cumleler, metin, kelimeli, yenile };
+  return { konular, cumleler, metin, kelimeli, yenile, yeterli };
 })();
