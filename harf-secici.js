@@ -71,9 +71,40 @@ function harfHavuz(harf, min, max, asgari) {
 /* Seçili harfler (balon gibi tek harfli oyunlar için) */
 function oyunHarfleri() { const h = harfTemiz(save.oyunHarf); return [...(h || TUM)]; }
 
+/* ---------- Oyun kelimeleri: anlamlı, bilinen kelimeler ----------
+   Oyunlarda seyrek/tuhaf kütüphane kelimeleri yerine önce sık kullanılan gerçek kelimeler gelir:
+   içerikteki kelimeler + metinlerdeki (cümle, paragraf) kelimeler + kütüphanenin en sık 12.000 kelimesi.
+   Harf seçimiyle bu listeden yeterli kelime çıkmazsa yüklü tüm gerçek kelimelere bakılır;
+   harf dizisi yalnızca o harflerle neredeyse hiç kelime yoksa eklenir. */
+let _oyunSik = null, _oyunOnbellek = {};
+function oyunSikKelimeler() {
+  if (_oyunSik) return _oyunSik;
+  const s = new Set(), ekle = t => String(t || "").split(/\s+/).forEach(w => { w = trLower(w); if (/^\p{L}{2,}$/u.test(w)) s.add(w); });
+  const K = window.KUTUPHANE;
+  ((K && K.temel) || IC.kelimeler || []).forEach(ekle);
+  (IC.cumleler || []).forEach(ekle);
+  (IC.paragraflar || []).forEach(ekle);
+  (window.oyunMetinleri ? oyunMetinleri() : []).forEach(ekle);
+  if (K && K.cekirdek) K.cekirdek.slice(0, 12000).forEach(ekle);
+  return (_oyunSik = [...s]);
+}
+function oyunHarfHavuz(harf, min, max) {
+  harf = harfTemiz(harf);
+  const key = harf + "|" + min + "|" + max;
+  if (_oyunOnbellek[key]) return _oyunOnbellek[key];
+  const set = new Set(harf), uyar = w => w.length >= min && w.length <= max && (!harf || [...w].every(c => set.has(c)));
+  let gercek = oyunSikKelimeler().filter(uyar);
+  if (harf && gercek.length < 24) { const g = new Set(gercek); harfTumKelimeler().forEach(w => { if (uyar(w)) g.add(w); }); gercek = [...g]; }
+  if (!gercek.length && !harf) gercek = harfHamHavuz(min, max);
+  const sonuc = gercek.length >= 4 ? gercek.slice() : gercek.concat(harfDizileri(harf || HARF_TUM, min, max, 12 - gercek.length, gercek));
+  sonuc.gercek = gercek.length;
+  return (_oyunOnbellek[key] = sonuc);
+}
+window.addEventListener("kutuphane", () => { _oyunSik = null; _oyunOnbellek = {}; });
+
 /* oyunHavuz'u sar: seçim varsa yalnızca o harflerden kelime ver */
 const harfHamHavuz = window.oyunHavuz;
-window.oyunHavuz = function (min, max) { return harfHavuz(save.oyunHarf, min, max); };
+window.oyunHavuz = function (min, max) { return oyunHarfHavuz(save.oyunHarf, min, max); };
 
 /* ---------- Kanca: oyuna girmeden önce seçim ekranı ---------- */
 function harfKanca(id) {
@@ -117,7 +148,7 @@ function harfCiz(kutuyuYaz) {
   });
   const on = document.getElementById("hsOn");
   if (!HARF.sec) { on.innerHTML = '<p class="muted">Tüm harfler seçili: oyun normal kelimelerle oynanır.</p>'; return; }
-  const hav = harfHavuz(HARF.sec, 2, 8), ornek = oyunKarb(hav.slice()).slice(0, 24);
+  const hav = oyunHarfHavuz(HARF.sec, 2, 8), ornek = oyunKarb(hav.slice()).slice(0, 24);
   on.innerHTML = '<p class="muted">Seçilen harfler: <b style="letter-spacing:3px;text-transform:uppercase">' + HARF.sec + "</b> • " +
     (hav.gercek ? hav.gercek + " gerçek kelime bulundu" : "bu harflerle kelime bulunamadı") +
     (hav.length > hav.gercek ? ", kelime az olduğu için bu harflerden diziler eklendi" : "") + '.</p>' +

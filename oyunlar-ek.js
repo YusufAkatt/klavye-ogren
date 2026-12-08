@@ -154,7 +154,10 @@ OYUNLAR.push({
       K = oyunKur(alan, "ritim", zor, [...m.statlar(), ["bpm", "Vuruş/dk", bpm0], ["kac", "Kaçırma", "0/" + HAK], ["geri", "Durum", "Hazır"]], 300); m.bagla(K.set);
       const bpm = () => Math.min(220, bpm0 * Math.pow(m.hiz / h0, 0.6)) /* ritim için daha yumuşak hızlanma */, hav = oyunHavuz(2, 6);
       let metin = "", poz = 0, kac = 0, tam = 0, vurus = 0, sonVurus = performance.now() + 1500, oncekiVurus = sonVurus - 60000 / bpm(), son = performance.now();
-      const uzat = () => { while (metin.length - poz < 60) metin += (metin ? " " : "") + (oyunRastgele(hav) || "ritim"); };
+      /* harf seçilmediyse anlamlı cümleler akar; seçildiyse o harflerden kelimeler */
+      const cumle = !harfTemiz(save.oyunHarf) && window.oyunMetinleri ? shuffle(oyunMetinleri()) : [];
+      let ci = 0;
+      const uzat = () => { while (metin.length - poz < 60) metin += (metin ? " " : "") + (cumle.length ? cumle[ci++ % cumle.length] : (oyunRastgele(hav) || "ritim")); };
       const ciz = () => {
         const a = Math.max(0, poz - 12), parca = metin.slice(a, a + 44);
         K.saha.innerHTML = '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px"><div id="rDaire" style="width:70px;height:70px;border-radius:50%;background:rgba(207,220,255,.25);border:2px solid var(--accent);transition:transform .08s"></div><div style="font:600 1.5rem Consolas,monospace;letter-spacing:2px;padding:0 20px;text-align:center;white-space:nowrap;overflow:hidden;max-width:100%">' + [...parca].map((c, j) => { const i = a + j; return '<span style="' + (i < poz ? "color:var(--ok)" : i === poz ? "background:rgba(255,255,255,.28);border-radius:4px" : "color:var(--muted)") + '">' + (c === " " ? "&nbsp;" : c) + "</span>"; }).join("") + "</div></div>";

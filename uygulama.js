@@ -476,13 +476,8 @@ function seviyeBaslat() {
     '<div class="btns"><button onclick="gezin(\'home\')">← Geri</button><button class="primary" onclick="seviyeYaz()">Başla</button></div></section>');
 }
 /* Seviye testi metni: küçük harf, noktalamasız, 2 dakikada bitmeyecek uzunlukta (~1800 karakter). */
-function seviyeMetniUret() {
-  const temiz = t => trLower(String(t)).replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
-  const havuz = shuffle((IC.cumleler || []).concat(IC.paragraflar || []).map(temiz).filter(x => x.length > 10));
-  let m = ""; for (const c of havuz) { if (m.length >= 1800) break; m += (m ? " " : "") + c; }
-  while (m.length < 1800) m += " " + temiz(IC.seviyeMetni);
-  return m.trim();
-}
+/* Bir konunun paragrafları sırasıyla gelir (test-metin.js), metin anlamlı bir bütündür. */
+function seviyeMetniUret() { return testMetni(1800); }
 function seviyeYaz() {
   sonBaslat = seviyeYaz;
   yazBaslat({ metin: seviyeMetniUret(), duyarsiz: true, mod: "sinav", sure: 120, engelle: false, klavye: false, cik: () => gezin("home"),
@@ -497,18 +492,18 @@ function seviyeYaz() {
 }
 
 /* ---------- Hız testi ---------- */
-let testSec = { sure: 60, tur: "cumle" };
+let testSec = { sure: 60, konu: "" };
 function test() {
   const H = (b, h) => "<label><span>" + b + "</span>" + h + "</label>";
-  sayfa("test", '<section class="panel glass"><h1>Hız testi</h1><p class="muted">Süre dolana kadar yaz. Klavye çizimi görünmez, hatalı tuşta durmaz. Sonuç net hızdır (hatalar düşülür).</p><div class="form">' +
+  sayfa("test", '<section class="panel glass"><h1>Hız testi</h1><p class="muted">Süre dolana kadar yaz. Metin bir konudaki paragraflardan oluşur. Klavye çizimi görünmez, hatalı tuşta durmaz. Sonuç net hızdır (hatalar düşülür).</p><div class="form">' +
     H("Süre", segT("testSec.sure", [[30, "30 sn"], [60, "1 dk"], [180, "3 dk"], [300, "5 dk"]], testSec.sure)) +
-    H("Metin türü", segT("testSec.tur", [["kelime", "Kelimeler"], ["cumle", "Cümleler"], ["paragraf", "Paragraf"]], testSec.tur)) +
+    H("Konu", segT("testSec.konu", [["", "Karışık"]].concat(anlamliKonular().filter(k => k.paragraflar.length > 1).map(k => [k.ad.replace(/'/g, ""), k.ad])), testSec.konu)) +
     '</div><div class="btns"><button class="primary" onclick="testBaslat()">Başla</button></div></section>');
 }
 function segT(yol, sec, deger) { return '<div class="seg">' + sec.map(([v, t]) => '<button class="' + (v === deger ? "on" : "") + '" onclick="' + yol + '=' + (typeof v === "string" ? "\'" + v + "\'" : v) + ';test()">' + t + "</button>").join("") + "</div>"; }
 function testBaslat() {
   sonBaslat = testBaslat;
-  yazBaslat({ anahtar: "test|" + testSec.sure + "|" + testSec.tur, metin: metin({ tur: testSec.tur, uzunluk: Math.max(300, testSec.sure * 8) }), mod: "sinav", sure: testSec.sure, engelle: false, klavye: false, cik: test,
+  yazBaslat({ anahtar: "test|" + testSec.sure + "|paragraf", metin: testMetni(Math.max(400, testSec.sure * 9), testSec.konu), mod: "sinav", sure: testSec.sure, engelle: false, klavye: false, cik: test,
     bitti: s => { gecmisEkle({ ad: "Hız testi", wpm: s.wpm, acc: s.acc, sn: s.sn }); sonucModal("Test bitti", s, "testBaslat()", "test"); } });
 }
 function sonucModal(baslik, s, tekrar, don, ek) {
@@ -679,7 +674,11 @@ let ZR = [];
 function zabitKelimeCalis(liste) {
   sonBaslat = () => zabitKelimeCalis(liste);
   const k = shuffle([...new Set(liste)]); if (!k.length) return;
-  let m = []; while (m.join(" ").length < 220 && m.length < 80) m = m.concat(shuffle(k));
+  /* Kelimeyi tek başına değil, zabıt metinlerinde geçtiği cümle parçasıyla yaz: anlam bütünlüğü korunur */
+  const parca = [], Z = IC.zabit.metinler.map(x => x.split(" "));
+  k.forEach(w => { for (const t of shuffle(Z.slice())) { const i = t.indexOf(w); if (i >= 0) { const a = Math.max(0, i - 4); parca.push(t.slice(a, a + 10).join(" ")); break; } } });
+  let m = parca.length ? shuffle(parca) : [];
+  while (m.join(" ").length < 220 && m.length < 80) m = m.concat(shuffle(k));
   modalKapat(); yazDurdur();
   yazBaslat({ metin: m.join(" "), mod: "pratik", engelle: true, klavye: save.ayar.klavye, cik: zabit,
     bitti: s => { gecmisEkle({ ad: "Zabıt kelime çalışması", wpm: s.wpm, acc: s.acc, sn: s.sn }); sonucModal("Bitti", s, "zabitKelimeCalis(ZR)", "zabit"); } });
