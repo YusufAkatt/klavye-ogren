@@ -57,6 +57,10 @@ jobs:
           pip install pyinstaller
           if (Test-Path gereksinimler.txt) { pip install -r gereksinimler.txt }
 
+      - name: Windows testleri (kanca, Türkçe Q, şifre, köprü, tepsi)
+        if: hashFiles('gunluk-yazim/deneme_windows.py') != ''
+        run: python deneme_windows.py
+
       - name: Exe derle (PyInstaller)
         run: |
           python paketleme/surum.py ${{ steps.s.outputs.surum }}
