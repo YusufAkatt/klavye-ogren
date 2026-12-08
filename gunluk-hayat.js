@@ -75,7 +75,7 @@
       '<p>Bu sekme, sitenin dışında, bilgisayarında her yerde (Word, WhatsApp, e-posta, oyunlar…) yazdıklarını ölçer: günlük hızın, doğruluğun, en çok zorlandığın tuşlar ve ne kadar süre yazdığın.</p>' +
       '<p class="muted">Bunun için küçük bir Windows programı gerekiyor. Program yazdığın metni kaydetmez; yalnız sayıları (hız, hata, tuş süreleri) tutar ve bu siteye gönderir.</p>' +
       '<div class="hint" style="margin:12px 0;line-height:1.6;text-align:left"><b>Kurulum</b><br>1. Aşağıdaki düğmeyle programı indir.<br>2. İndirilen dosyayı çalıştır (Windows uyarı verirse “Ek bilgi” → “Yine de çalıştır”).<br>3. Program saatin yanındaki simge alanında çalışır; bu sayfayı yenilediğinde verilerin burada görünür.</div>' +
-      '<div class="btns"><button class="primary" onclick="window.open(\'' + INDIR + '\',\'_blank\',\'noopener\')">Programı indir (Windows)</button><button onclick="gunlukBaglan()">Programı kurdum, bağlan</button><button onclick="gunlukOrnek()">Örnek veriyle bak</button></div>' +
+      '<div class="btns"><button class="primary" onclick="window.open(\'' + INDIR + '\',\'_blank\',\'noopener\')">Programı indir (Windows)</button><button onclick="gunlukBaglan()">Programı kurdum, bağlan</button><button onclick="gunlukOrnek()">Örnek veriyle bak</button>' + (window.gunlukKurulum ? '<button onclick="gezin(\'gunlukKurulum\')">Ayrıntılı kurulum rehberi</button>' : "") + "</div>" +
       '<p id="gunlukDurum" class="muted" style="margin-top:10px">' + durumYazi() + "</p>" +
       '<p class="muted" style="margin-top:14px;font-size:.85rem">İstemezsen bu sekmeyi Ayarlar’dan kapatabilirsin.</p></section>';
   }
@@ -148,6 +148,10 @@
         Z.map(x => "<tr><td><b>" + kacis(x.k.toLocaleUpperCase("tr")) + "</b></td><td>%" + Math.round(x.oran * 100) + "</td><td>" + (x.ms ? Math.round(x.ms) + " ms" : "–") + "</td><td>" + x.n.toLocaleString("tr") + "</td></tr>").join("") + "</table>" +
         '<div class="btns"><button class="primary" onclick="gunlukZorCalis(\'' + Z.slice(0, 5).map(x => x.k).filter(k => /^[a-zçğıöşü]$/.test(k)).join("") + '\')">Bu tuşlarla pratik yap</button></div>'
         : '<p class="muted">Tuş bazında yeterli veri yok.</p>') + "</section>";
+    const HK = !ornek && window.gunlukVeri && Array.isArray(window.gunlukVeri.hataliKelimeler) ? window.gunlukVeri.hataliKelimeler.slice().sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 12) : [];
+    if (HK.length) h += '<section class="panel glass"><h2>Düzelterek yazdığın kelimeler</h2><p class="muted">Yazarken geri silip düzelttiğin kelimeler (en sık olanlar).</p><p style="line-height:2">' +
+      HK.map(x => '<span class="stat" style="display:inline-block;flex:none;min-width:0;padding:4px 10px;margin:2px">' + kacis(x.k) + (x.n > 1 ? " <small class=\"muted\">×" + x.n + "</small>" : "") + "</span>").join(" ") + "</p>" +
+      (window.GH && GH.kelimeBaslat ? '<div class="btns"><button class="primary" onclick="GH.kelimeBaslat()">Bu kelimelerle cümle çalış</button></div>' : "") + "</section>";
 
     const saat = {}; P.forEach(g => Object.keys(g.saatler).forEach(s => { saat[+s] = (saat[+s] || 0) + sayi(g.saatler[s]); }));
     const sKeys = Object.keys(saat);
@@ -165,6 +169,7 @@
       h += '<section class="panel glass"><h2>En çok nerede yazıyorsun</h2><table><tr><th>Uygulama</th><th>Yazma süresi</th></tr>' +
         U.map(k => "<tr><td>" + kacis(ad(k)) + "</td><td>" + sure(uy[k]) + "</td></tr>").join("") + "</table></section>";
     }
+    if (window.gunlukKurulum) h += '<p class="muted" style="text-align:center"><button onclick="gezin(\'gunlukKurulum\')">Kurulum rehberi</button></p>';
     sayfa("gunlukHayat", h);
   };
   window.gunlukOrnekKapat = function () { ornek = false; veri = null; tazele(); gunlukHayat(); };
