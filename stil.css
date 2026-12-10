@@ -159,3 +159,9 @@ nav button.tab{padding:8px 9px!important;font-size:.92rem}
 [data-tema="acik"] .el-uc.on{fill:#fff}
 [data-tema="acik"] .el-etiket rect{fill:#3a4c86}[data-tema="acik"] .el-etiket text{fill:#fff}
 [data-tema="acik"] .pu-not{color:#a0600a}
+
+.seo-giris{max-width:860px;margin:10px auto 30px;padding:0 18px;color:var(--muted);font-size:.9rem;line-height:1.6}
+.seo-giris h1{font-size:1.15rem;color:var(--text);margin:0 0 8px}
+.seo-giris h2{font-size:1rem;color:var(--text);margin:18px 0 6px}
+.seo-giris h3{font-size:.92rem;color:var(--text);margin:12px 0 2px}
+.seo-giris p{margin:0 0 6px}
