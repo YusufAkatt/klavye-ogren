@@ -87,13 +87,24 @@
       const ks = t.lastIndexOf(" ", p - 1) + 1; /* bulunduğun kelimenin başı */
       let son = ks; /* zor: kelimeye başladıysan kelimenin tamamı da gizlenir */
       if (pr.ondenSeviye === "zor" && p > ks) { son = t.indexOf(" ", ks); if (son < 0) son = t.length; }
-      for (let k = 0; k < Math.min(son, sp.length); k++) sp[k].classList.add(k === p ? "pm-harfsiz" : "pm-gizli"); /* imleç yeri görünür kalır */
+      son = Math.min(son, sp.length);
+      /* Artımlı: her vuruşta tüm önceki harfleri yeniden işaretlemek yerine yalnız değişen aralık */
+      const ilk = S._pmSon == null, oS = ilk ? 0 : S._pmSon, oP = ilk ? 0 : S._pmP;
+      const a = ilk ? 0 : Math.max(0, Math.min(oS, son, oP, p) - 1), z = ilk ? son : Math.min(sp.length - 1, Math.max(oS, son, oP, p) + 1);
+      for (let k = a; k <= z; k++) {
+        const c = sp[k].classList, g = k < son;
+        c.toggle("pm-harfsiz", g && k === p); c.toggle("pm-gizli", g && k !== p);
+      }
+      S._pmSon = son; S._pmP = p;
     } else if (S.pmod === "hafiza") {
       if (S.hfGizli) for (let k = p; k < sp.length; k++) sp[k].classList.add("pm-gizli");
     } else if (S.pmod === "serit") {
-      const kap = $("#seritKap"), cur = el.querySelector(".cur") || sp[Math.min(p, sp.length - 1)];
-      el.scrollTop = 0;
-      if (kap && cur) el.style.transform = "translateX(" + Math.round(kap.clientWidth * 0.38 - cur.offsetLeft) + "px)";
+      /* Tek satır, tek aralıklı yazı tipi: cur.offsetLeft okumak yerine harf genişliğini bir kez ölç
+         (her vuruşta zorunlu düzen hesabı takılma yapıyordu). */
+      const kap = $("#seritKap");
+      if (!S._pmCw || p === 0) { const a0 = sp[0], an = sp[sp.length - 1]; if (a0 && an && sp.length > 1) S._pmCw = (an.offsetLeft - a0.offsetLeft) / (sp.length - 1); if (kap) S._pmKw = kap.clientWidth; S._pmL0 = sp[0] ? sp[0].offsetLeft : 0; }
+      if (S._pmCw && kap) el.style.transform = "translateX(" + Math.round((S._pmKw || kap.clientWidth) * 0.38 - (S._pmL0 + Math.min(p, sp.length - 1) * S._pmCw)) + "px)";
+      if (S._pmScr !== 1) { el.scrollTop = 0; S._pmScr = 1; }
       tempoCiz();
     }
   };

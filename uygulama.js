@@ -223,7 +223,7 @@ function render() {
      Span'lar bir kez kurulur, sonra yalnız sınıfı değişenler güncellenir. */
   const onc0 = S._rPos == null ? -9 : S._rPos;
   const cl = k => k < S.pos ? (S.durum[k] === 2 ? "bad" : "done") : k === S.pos ? "cur" + (S.err ? " err" : "") : "";
-  if (S.pmod || S._rEl !== el || !S._rSp || S._rSp.length !== t.length || el.children.length !== t.length) {
+  if (S.pmod === "hafiza" || S._rEl !== el || !S._rSp || S._rSp.length !== t.length || el.children.length !== t.length) {
     let h = ""; const sn = new Array(t.length);
     for (let k = 0; k < t.length; k++) { sn[k] = cl(k); h += '<span class="' + sn[k] + '">' + (t[k] === " " ? "&nbsp;" : t[k]) + "</span>"; }
     el.innerHTML = h; S._rEl = el; S._rSp = Array.from(el.children); S._rCl = sn;
@@ -237,7 +237,7 @@ function render() {
   S._rPos = S.pos;
   /* Kaydırma konumu için offsetTop okumak zorunlu düzen (layout) hesaplatır; satır yalnız yeni kelimeye
      geçince değişir. Bu yüzden her vuruşta değil, sözcük başında/atlamada/geri silmede okunur. */
-  if (S.pos !== onc0 + 1 || S.pos === 0 || t[S.pos - 1] === " " || S.err) {
+  if (S.pmod !== "serit" && (S.pos !== onc0 + 1 || S.pos === 0 || t[S.pos - 1] === " " || S.err)) {
     const cur = el.querySelector(".cur"); if (cur) el.scrollTop = Math.max(0, cur.offsetTop - el.clientHeight / 3);
   }
   if (S.klavye) {
