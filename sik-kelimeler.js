@@ -72,7 +72,7 @@
     const metinS = window.PA ? PA.kelimeli(kelimeler, 420, izin) : kelimeler.join(" ");
     const gecen = new Set(metinS.split(" "));
     kelimeler = kelimeler.filter(w => gecen.has(w));
-    yazBaslat({ metin: metinS, mod: "pratik", pmod: pm, engelle: pr.hata !== "devam", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor,
+    yazBaslat({ metin: metinS, mod: "pratik", pmod: pm, engelle: pr.hata !== "devam" && pr.hata !== "duzelt", duzelt: pr.hata === "duzelt", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor,
       etiket, cik: pratik,
       bitti: s => {
         gecmisEkle({ ad, wpm: s.wpm, acc: s.acc, sn: s.sn });

@@ -198,6 +198,8 @@ function yazBaslat(o) {
   yazDurdur();
   if (o.mod !== "sinav") o = Object.assign({}, o, { metin: duz(o.metin) }); /* ders/pratik: küçük harf, noktalamasız */
   if (o.mod !== "sinav") SON.metin(o.metin);
+  if (o.mod === "ders" && save.ayar.duzelt && !o.hatasiz) o = Object.assign({}, o, { duzelt: true });
+  if (o.duzelt) o = Object.assign({}, o, { engelle: false, hatasiz: false });
   S = Object.assign({ pos: 0, durum: [], dogru: 0, yanlis: 0, bas: null, tm: null, err: false, tusIst: {}, seri: [], sonOrnek: 0, yanlisTus: null, karisik: {} }, o);
   const kb = o.klavye;
   app.innerHTML = '<section class="panel glass">' + (o.etiket ? '<div class="muted" style="text-align:center;margin-bottom:6px">' + o.etiket + "</div>" : "") +
@@ -205,7 +207,7 @@ function yazBaslat(o) {
     '<div class="stat"><b id="sAcc">100%</b><span>Doğruluk</span></div>' +
     '<div class="stat"><b id="sTime">' + (o.sure ? sureStr(o.sure) : "0:00") + '</b><span>' + (o.sure ? "Kalan süre" : "Süre") + '</span></div>' +
     '<div class="stat"><b id="sProg">0%</b><span>İlerleme</span></div></div>' +
-    (kb ? '<div class="hint" id="hint"></div>' : '<div class="hint muted">' + (o.mod === "sinav" ? "Sınav modu: ipucu yok, hatalı tuşta durmaz." : o.kor ? "Kör mod: klavye çizimi gizli." : "") + (o.hatasiz ? " Hatasız mod: ilk hatada deneme biter." : "") + "</div>") +
+    (kb ? '<div class="hint" id="hint"></div>' : '<div class="hint muted">' + (o.mod === "sinav" ? "Sınav modu: ipucu yok, hatalı tuşta durmaz." : o.kor ? "Kör mod: klavye çizimi gizli." : "") + (o.hatasiz ? " Hatasız mod: ilk hatada deneme biter." : "") + (o.duzelt ? " Düzeltme modu: hata yaparsan Backspace ya da Delete ile geri silip doğrusunu yaz. Hatalar yine sayılır." : "") + "</div>") +
     '<div class="text" id="text"></div>' + (o.kaynak ? '<p class="muted kaynak" style="text-align:right;margin:6px 4px 0;font-style:italic">— ' + String(o.kaynak).replace(/</g, "&lt;") + "</p>" : "") + (kb ? kbHTML() + (save.ayar.eller !== false && window.ellerHTML ? ellerHTML() : "") : "") +
     '<div class="btns"><button onclick="yazCik()">← Çık (Esc)</button><button onclick="if(sonBaslat)sonBaslat()">↻ Yeniden başla (Tab)</button></div></section>';
   render();
@@ -260,12 +262,20 @@ function tusBas(e) {
   if (!S || !$("#modal").classList.contains("hidden")) return;
   if (e.key === "Escape") { yazCik(); return; }
   if (e.key === "Tab") { e.preventDefault(); if (sonBaslat) sonBaslat(); return; }
+  if (S.duzelt && (e.key === "Backspace" || e.key === "Delete") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    if (!S.bas || S.pos <= 0) return;
+    S.pos--; if (S.durum[S.pos] === 1) S.dogru--; S.durum[S.pos] = 0; S.silme = (S.silme || 0) + 1; S.err = false; S.yanlisTus = null;
+    if (typeof aeHazir === "function") aeHazir().sonDogru = false;
+    render(); return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
   e.preventDefault();
+  if (S.pos >= S.metin.length) return; /* düzeltme modunda sonda kalan hata: önce geri sil */
   if (!S.bas) { S.bas = Date.now(); S.tm = setInterval(istat, 250); }
   S.sonTusT = Date.now();
   const want = S.metin[S.pos], dogru = trLower(e.key) === trLower(want); /* büyük/küçük harf önemsiz */
-  if (window.KY) KY.tus(S, trLower(e.key), dogru);
+  if (window.KY && !S.duzelt) KY.tus(S, trLower(e.key), dogru);
   if (window.analizTus) analizTus(want, dogru);
   const ist = S.tusIst[trLower(want)] || (S.tusIst[trLower(want)] = { n: 0, w: 0 }); ist.n++;
   const tuşEl = keyEl(trLower(e.key));
@@ -277,15 +287,15 @@ function tusBas(e) {
     if (S.hatasiz) { S.hataBitti = true; bitir(); return; }
     if (S.engelle) S.err = true; else { S.durum[S.pos] = 2; S.pos++; S.err = false; }
   }
-  if (S.pos >= S.metin.length) { bitir(); return; }
+  if (S.pos >= S.metin.length) { if (S.duzelt && S.durum.some(d => d === 2)) { render(); return; } bitir(); return; }
   render();
 }
 function bitir() {
   if (!S) return;
   const tot = S.dogru + S.yanlis, acc = tot ? Math.round(S.dogru / tot * 100) : 100;
   const { sn, wpm } = hizHesap();
-  save.toplamVurus = (save.toplamVurus || 0) + tot;
-  const sonuc = { hatali: Object.keys(S.tusIst).filter(k => S.tusIst[k].w > 0 && k !== " ").sort((a, b) => S.tusIst[b].w - S.tusIst[a].w).slice(0, 3), hataBitti: !!S.hataBitti, acc, wpm, sn: Math.round(sn), dogru: S.dogru, yanlis: S.yanlis, seri: S.seri.concat([{ x: Math.round(sn), y: wpm }]) };
+  save.toplamVurus = (save.toplamVurus || 0) + tot; if (S.silme) save.toplamSilme = (save.toplamSilme || 0) + S.silme;
+  const sonuc = { hatali: Object.keys(S.tusIst).filter(k => S.tusIst[k].w > 0 && k !== " ").sort((a, b) => S.tusIst[b].w - S.tusIst[a].w).slice(0, 3), hataBitti: !!S.hataBitti, silme: S.silme || 0, acc, wpm, sn: Math.round(sn), dogru: S.dogru, yanlis: S.yanlis, seri: S.seri.concat([{ x: Math.round(sn), y: wpm }]) };
   /* tuş istatistiği */
   const gun = dayStr(new Date()); save.tusGun = save.tusGun || {}; const tg = save.tusGun[gun] || (save.tusGun[gun] = {}); save.karisik = save.karisik || {};
   Object.keys(S.tusIst).forEach(k => { const t = save.tus[k] || (save.tus[k] = { n: 0, w: 0 }); t.n += S.tusIst[k].n; t.w += S.tusIst[k].w; const d = tg[k] || (tg[k] = { n: 0, w: 0 }); d.n += S.tusIst[k].n; d.w += S.tusIst[k].w; });
@@ -533,7 +543,7 @@ function pratik() {
     (alinti ? "" : H("Hedef", sg("pr.hedef", [["sure", "Süre"], ["kelime", "Kelime sayısı"]], pr.hedef)) +
     (pr.hedef === "sure" ? H("Süre", sg("pr.sure", sureSec, pr.sure)) : H("Kelime", sg("pr.kelime", [[25, "25 kelime"], [50, "50 kelime"]], pr.kelime)))) +
     (uretilen ? H("Tuşlar", sg("pr.izinli", [[true, "Öğrendiklerim"], [false, "Tüm harfler"]], pr.izinli), pr.izinli ? (window.PA && !PA.yeterli(ogrenilenIzin()) ? "Açtığın harfler: " + [...new Set(ogrenilenIzin())].filter(c => /\p{L}/u.test(c)).join(" ") + ". Bu harflerle tam paragraf henüz kurulamıyor; yalnız bu harflerle yazılabilen gerçek kelime ve kısa ifadeler gelir." : "Yalnız açtığın harflerle yazılabilen cümleler gelir; öğrenmediğin harf çıkmaz.") : "Bütün harfler; öğrenmediğin harfler de çıkar") : "") +
-    H("Hata olursa", sg("pr.hata", [["devam", "Devam et"], ["dur", "Doğrusuna kadar dur"], ["hatasiz", "Hatasız (ilk hatada biter)"]], pr.hata)) +
+    H("Hata olursa", sg("pr.hata", [["devam", "Devam et"], ["dur", "Doğrusuna kadar dur"], ["duzelt", "Hatamı düzeltmeme izin ver"], ["hatasiz", "Hatasız (ilk hatada biter)"]], pr.hata)) +
     H("Kör mod", sg("pr.kor", [[false, "Kapalı"], [true, "Açık"]], pr.kor), "Klavye çizimi ve parmak ipucu gizlenir") +
     '</div><div class="btns"><button class="primary" onclick="pratikBaslat()">Başla (Enter)</button></div></section>' +
     '<section class="panel glass"><h2>Zayıf tuşlarım</h2>' + (z.length
@@ -567,11 +577,11 @@ function pratikBaslat() {
   if (kelimeMod) m = m.split(" ").slice(0, pr.kelime).join(" ");
   else if (!ozel && m.length > uz * 1.3) { m = m.slice(0, Math.floor(uz * 1.3)); const i = m.lastIndexOf(" "); if (i > 20) m = m.slice(0, i); }
   if (kelimeMod) m = m.split(" ").slice(0, pr.kelime).join(" ");
-  const etiket = "Pratik" + (kelimeMod ? " · " + pr.kelime + " kelime" : pr.sure ? " · " + pr.sure + " sn" : "") + (pr.hata === "hatasiz" ? " · hatasız" : "") + (pr.kor ? " · kör" : "");
-  yazBaslat({ anahtar: "pr|" + (pr.kat || pr.tur) + "|" + (kelimeMod ? "k" + pr.kelime : pr.sure) + (pr.hata === "devam" ? "|d" : ""), metin: m, mod: "pratik", sure: !kelimeMod && pr.sure ? pr.sure : null, engelle: pr.hata !== "devam", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor, izinli: izin, cik: pratik,
+  const etiket = "Pratik" + (kelimeMod ? " · " + pr.kelime + " kelime" : pr.sure ? " · " + pr.sure + " sn" : "") + (pr.hata === "hatasiz" ? " · hatasız" : pr.hata === "duzelt" ? " · düzeltmeli" : "") + (pr.kor ? " · kör" : "");
+  yazBaslat({ anahtar: "pr|" + (pr.kat || pr.tur) + "|" + (kelimeMod ? "k" + pr.kelime : pr.sure) + (pr.hata === "devam" ? "|d" : pr.hata === "duzelt" ? "|x" : ""), metin: m, mod: "pratik", sure: !kelimeMod && pr.sure ? pr.sure : null, engelle: pr.hata !== "devam" && pr.hata !== "duzelt", duzelt: pr.hata === "duzelt", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor, izinli: izin, cik: pratik,
     bitti: s => {
       gecmisEkle({ ad: etiket, wpm: s.wpm, acc: s.acc, sn: s.sn });
-      const ek = s.hataBitti ? '<p class="muted">Hatasız modda ilk hata denemeyi bitirir. Tab ile yeniden başla.</p>' : pr.hata === "hatasiz" ? "<p><b>Hatasız bitirdin ✓</b></p>" : "";
+      const ek = s.hataBitti ? '<p class="muted">Hatasız modda ilk hata denemeyi bitirir. Tab ile yeniden başla.</p>' : pr.hata === "hatasiz" ? "<p><b>Hatasız bitirdin ✓</b></p>" : s.silme ? "<p class=\"muted\">" + s.silme + " kez geri silip düzelttin. Yaptığın hatalar doğruluğa yine sayıldı.</p>" : "";
       sonucModal(s.hataBitti ? "İlk hatada bitti" : "Pratik bitti", s, "pratikBaslat()", "pratik", ek);
     } });
 }
@@ -579,8 +589,8 @@ function alintiBaslat() {
   sonBaslat = alintiBaslat;
   const a = alintiSec({ tur: pr.alTur, uzunluk: pr.alUz });
   if (!a) return;
-  const etiket = "Alıntı" + (pr.hata === "hatasiz" ? " · hatasız" : "") + (pr.kor ? " · kör" : "");
-  yazBaslat({ metin: a.metin, kaynak: a.kaynaklar.join(" • "), mod: "pratik", engelle: pr.hata !== "devam", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor, cik: pratik,
+  const etiket = "Alıntı" + (pr.hata === "hatasiz" ? " · hatasız" : pr.hata === "duzelt" ? " · düzeltmeli" : "") + (pr.kor ? " · kör" : "");
+  yazBaslat({ metin: a.metin, kaynak: a.kaynaklar.join(" • "), mod: "pratik", engelle: pr.hata !== "devam" && pr.hata !== "duzelt", duzelt: pr.hata === "duzelt", hatasiz: pr.hata === "hatasiz", kor: pr.kor, klavye: save.ayar.klavye && !pr.kor, cik: pratik,
     bitti: s => {
       gecmisEkle({ ad: etiket, wpm: s.wpm, acc: s.acc, sn: s.sn });
       const ek = '<p class="muted">Kaynak: ' + a.kaynaklar.join(" • ") + "</p>" + (s.hataBitti ? '<p class="muted">Hatasız modda ilk hata denemeyi bitirir. Tab ile yeniden başla.</p>' : "");
@@ -825,7 +835,7 @@ document.addEventListener("keydown", e => {
 function ayarlar() {
   const A = save.ayar, tg = (k, ad, a) => "<label><span>" + ad + (a ? "<small>" + a + "</small>" : "") + '</span><input type="checkbox" ' + (A[k] ? "checked" : "") + ' onchange="ayarYaz(\'' + k + '\',this.checked)"></label>';
   sayfa("ayarlar", '<section class="panel glass"><h1>Ayarlar</h1><div class="form">' +
-    tg("klavye", "Klavye çizimini göster", "Derslerde ve pratikte parmak yerleşimi") + tg("eller", "Ekranda elleri göster", "Sıradaki tuşa hangi parmağın gideceği canlı gösterilir") + tg("hataDur", "Hatalı tuşta dur", "Doğru tuşa basana kadar ilerleme") + tg("ipucuSoldur", "İpucunu giderek azalt", "İlerledikçe parlayan tuş ancak duraksayınca çıkar; parmak hafızası ekrana bağımlı kalmaz") + '<label><span>Ses<small>Yanlış tuşta ya da her tuşta</small></span><select onchange="ayarYaz(\'sesTur\',this.value)">' + [["kapali", "Kapalı"], ["hata", "Sadece hata sesi"], ["tus", "Her tuşta tık sesi"]].map(([v, t]) => '<option value="' + v + '" ' + (A.sesTur === v ? "selected" : "") + ">" + t + "</option>").join("") + "</select></label>" +
+    tg("klavye", "Klavye çizimini göster", "Derslerde ve pratikte parmak yerleşimi") + tg("eller", "Ekranda elleri göster", "Sıradaki tuşa hangi parmağın gideceği canlı gösterilir") + tg("hataDur", "Hatalı tuşta dur", "Doğru tuşa basana kadar ilerleme") + tg("duzelt", "Derslerde hatamı düzeltmeme izin ver", "Yanlış harf ekranda kalır; Backspace ya da Delete ile silip doğrusunu yazarsın. Hata yine sayılır") + tg("ipucuSoldur", "İpucunu giderek azalt", "İlerledikçe parlayan tuş ancak duraksayınca çıkar; parmak hafızası ekrana bağımlı kalmaz") + '<label><span>Ses<small>Yanlış tuşta ya da her tuşta</small></span><select onchange="ayarYaz(\'sesTur\',this.value)">' + [["kapali", "Kapalı"], ["hata", "Sadece hata sesi"], ["tus", "Her tuşta tık sesi"]].map(([v, t]) => '<option value="' + v + '" ' + (A.sesTur === v ? "selected" : "") + ">" + t + "</option>").join("") + "</select></label>" +
     '<label><span>Geçme doğruluğu<small>Dersi geçmek için gereken en düşük yüzde</small></span><select onchange="ayarYaz(\'esik\',+this.value)">' + [90, 95, 98].map(v => '<option ' + (A.esik === v ? "selected" : "") + ' value="' + v + '">%' + v + "</option>").join("") + "</select></label>" +
     (window.KY ? KY.ayarHTML() : "") +
     '<label><span>Yazı boyutu</span><select onchange="ayarYaz(\'boyut\',this.value)">' + ["küçük", "orta", "büyük"].map(v => "<option " + (A.boyut === v ? "selected" : "") + ">" + v + "</option>").join("") + "</select></label>" +

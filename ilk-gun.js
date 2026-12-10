@@ -32,6 +32,7 @@ window.ILK = (function () {
 
   window.addEventListener("keydown", e => {
     const K = typeof S !== "undefined" && S && S._ilkKay; if (!K) return;
+    if (S.duzelt) return; /* geri silme kaydı yeniden oynatmayı bozar */
     if (!K.metin) { K.metin = S.metin; K.mod = S.mod; K.engelle = !!S.engelle; }
     if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
     if (!document.getElementById("modal").classList.contains("hidden")) return;
