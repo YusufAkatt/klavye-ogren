@@ -218,13 +218,28 @@ function yazDurdur() { if (S && S.ipT) clearTimeout(S.ipT); if (window.KY) KY.du
 function yazCik() { const c = S && S.cik; yazDurdur(); (c || home)(); }
 const sureStr = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 function render() {
-  const t = S.metin; let h = "";
-  for (let k = 0; k < t.length; k++) {
-    const cls = k < S.pos ? (S.durum[k] === 2 ? "bad" : "done") : k === S.pos ? "cur" + (S.err ? " err" : "") : "";
-    h += '<span class="' + cls + '">' + (t[k] === " " ? "&nbsp;" : t[k]) + "</span>";
+  const t = S.metin, el = $("#text");
+  /* Artımlı çizim: metin uzun olunca her vuruşta tüm span'ları yeniden kurmak takılma yapıyordu.
+     Span'lar bir kez kurulur, sonra yalnız sınıfı değişenler güncellenir. */
+  const onc0 = S._rPos == null ? -9 : S._rPos;
+  const cl = k => k < S.pos ? (S.durum[k] === 2 ? "bad" : "done") : k === S.pos ? "cur" + (S.err ? " err" : "") : "";
+  if (S.pmod || S._rEl !== el || !S._rSp || S._rSp.length !== t.length || el.children.length !== t.length) {
+    let h = ""; const sn = new Array(t.length);
+    for (let k = 0; k < t.length; k++) { sn[k] = cl(k); h += '<span class="' + sn[k] + '">' + (t[k] === " " ? "&nbsp;" : t[k]) + "</span>"; }
+    el.innerHTML = h; S._rEl = el; S._rSp = Array.from(el.children); S._rCl = sn;
+  } else {
+    const sp = S._rSp, kl = S._rCl;
+    /* yalnız imleç çevresi + önceki konum değişir; yine de güvenli olsun diye tüm sınıf dizisini karşılaştır */
+    const onc = S._rPos == null ? 0 : S._rPos, lo = Math.max(0, Math.min(onc, S.pos) - 1), hi = Math.min(t.length - 1, Math.max(onc, S.pos) + 1);
+    const a = hi - lo > 60 ? 0 : lo, z = hi - lo > 60 ? t.length - 1 : hi;
+    for (let k = a; k <= z; k++) { const c = cl(k); if (c !== kl[k]) { kl[k] = c; sp[k].className = c; } }
   }
-  const el = $("#text"); el.innerHTML = h;
-  const cur = el.querySelector(".cur"); if (cur) el.scrollTop = Math.max(0, cur.offsetTop - el.clientHeight / 3);
+  S._rPos = S.pos;
+  /* Kaydırma konumu için offsetTop okumak zorunlu düzen (layout) hesaplatır; satır yalnız yeni kelimeye
+     geçince değişir. Bu yüzden her vuruşta değil, sözcük başında/atlamada/geri silmede okunur. */
+  if (S.pos !== onc0 + 1 || S.pos === 0 || t[S.pos - 1] === " " || S.err) {
+    const cur = el.querySelector(".cur"); if (cur) el.scrollTop = Math.max(0, cur.offsetTop - el.clientHeight / 3);
+  }
   if (S.klavye) {
     /* Yönlendirmeyi azaltma: ipucuGec > 0 ise parlayan tuş ve el ancak bu kadar ms duraksayınca (ya da hatada) görünür. */
     if (S.ipT) { clearTimeout(S.ipT); S.ipT = null; }
