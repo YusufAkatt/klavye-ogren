@@ -27,7 +27,7 @@
       const dogruluk = g.dogruluk != null ? Math.round(sayi(g.dogruluk)) : karakter ? Math.max(0, Math.round(100 * (karakter - hata) / karakter)) : 0;
       return { tarih: g.tarih, vurus: karakter, hata, sureSn, kelime, hiz, enIyi: sayi(g.enIyiWpm), dogruluk, tuslar: g.tus || g.tuslar || {}, saatler: g.saat || g.saatler || {}, uygulama: g.uygulama || {} };
     }).filter(g => g.vurus > 0 || g.sureSn > 0).sort((a, b) => a.tarih < b.tarih ? -1 : 1);
-    return { guncel: sayi(v.guncellendi) || sayi(v.alindi) || sayi(v.guncel) || 0, anlik: v.anlik || null, olcumAcik: v.olcumAcik !== false, gunler };
+    return { guncel: sayi(v.guncellendi) || sayi(v.alindi) || sayi(v.guncel) || 0, anlik: v.anlik || null, olcumAcik: v.olcumAcik !== false, kapali: v.kapali === true, gunler };
   }
   const kopru = () => window.GunlukKopru;
   function al(v, ciz) {
@@ -97,6 +97,7 @@
 
   window.gunlukBaglan = function () {
     if (!acik()) { ayarYaz("gunlukHayat", true); menu(); }
+    if (window.GunlukKopru && GunlukKopru.olcum) GunlukKopru.olcum(true);
     const d = $("#gunlukDurum"); if (d) d.textContent = "Programa bağlanılıyor…";
     cek().then(ok => { if (aktif !== "gunlukHayat") return; if (ok && veri && veri.gunler.length) return gunlukHayat(); const e = $("#gunlukDurum"); if (e) e.textContent = ok ? "Program bağlı ama henüz ölçüm yok. Biraz yazıp bu sayfaya dön." : "Program bulunamadı. Kurulu ve çalışıyor mu? Saatin yanındaki simge alanına bak."; });
   };
@@ -129,7 +130,7 @@
 
     let h = (ornek ? '<div class="hint" style="margin-bottom:12px">Bu bir <b>örnek veri</b> önizlemesi. Gerçek verilerin için programı kur. <button onclick="gunlukOrnekKapat()">Kurulum sayfasına dön</button></div>' : "") +
       '<section class="panel glass"><h1>Günlük hayat</h1><p class="muted">Site dışında, bilgisayarında her yerde yazdıkların. ' + (bugunMu ? "Bugün" : tarihYaz(son.tarih)) +
-      (veri.anlik && veri.anlik.yaziyor && !ornek ? " · şu an " + veri.anlik.wpm + " k/dk" : "") + (veri.olcumAcik === false ? " · <b>ölçüm duraklatılmış</b>" : "") + (veri.guncel && !ornek ? " · son güncelleme " + new Date(veri.guncel).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "") + "</p>" +
+      (veri.anlik && veri.anlik.yaziyor && !ornek ? " · şu an " + veri.anlik.wpm + " k/dk" : "") + (veri.kapali ? " · <b>ölçüm programdan kapatılmış</b> (tepsi simgesi > Günlük hayat ölçümü açık)" : veri.olcumAcik === false ? " · <b>ölçüm duraklatılmış</b>" : "") + (veri.guncel && !ornek ? " · son güncelleme " + new Date(veri.guncel).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "") + "</p>" +
       '<div class="statbar">' + stat(son.hiz + " k/dk", "hız") + stat("%" + son.dogruluk, "doğruluk") + stat(sure(son.sureSn), "yazma süresi") + (son.enIyi ? stat(son.enIyi + " k/dk", "en iyi dakika") : stat(son.kelime.toLocaleString("tr"), "kelime")) + "</div>" +
       (siteHiz && son.hiz ? '<p class="muted">Sitedeki son alıştırmalarında ortalama <b>' + siteHiz + " k/dk</b> yazıyorsun; günlük hayatta <b>" + son.hiz + " k/dk</b>. " +
         (son.hiz >= siteHiz * 0.9 ? "Öğrendiklerin gündelik yazımına geçmiş görünüyor." : "Aradaki fark, gündelik yazarken hâlâ eski alışkanlığa döndüğünü gösterebilir: elleri temel sıraya koyup bakmadan yazmayı dene.") + "</p>" : "") +
@@ -171,8 +172,10 @@
         U.map(k => "<tr><td>" + kacis(ad(k)) + "</td><td>" + sure(uy[k]) + "</td></tr>").join("") + "</table></section>";
     }
     if (window.gunlukKurulum) h += '<p class="muted" style="text-align:center"><button onclick="gezin(\'gunlukKurulum\')">Kurulum rehberi</button></p>';
+    h += '<p class="muted" style="text-align:center"><button onclick="gunlukKapat()">Günlük hayatı kapat</button></p>';
     sayfa("gunlukHayat", h);
   };
+  window.gunlukKapat = function () { gunlukAyar(false); };
   window.gunlukOrnekKapat = function () { ornek = false; veri = null; tazele(); gunlukHayat(); };
 
   /* ---------- Menü ---------- */
@@ -189,11 +192,12 @@
   window.ayarlar = function () {
     eskiAyarlar.apply(this, arguments);
     const form = app.querySelector(".form"); if (!form) return;
-    form.insertAdjacentHTML("beforeend", '<label><span>Günlük hayat ölçümü<small>Site dışında her yerde yazdıklarını gösteren sekme (Windows programı gerekir)</small></span><input type="checkbox" ' + (acik() ? "checked" : "") + ' onchange="gunlukAyar(this.checked)"></label>');
+    form.insertAdjacentHTML("beforeend", '<label><span>Günlük hayat ölçümü<small>Açınca program her yerde yazımını ölçmeye başlar, kapatınca durur (Windows programı gerekir)</small></span><input type="checkbox" ' + (acik() ? "checked" : "") + ' onchange="gunlukAyar(this.checked)"></label>');
   };
   window.gunlukAyar = function (v) {
     ayarYaz("gunlukHayat", v); menu();
-    if (v) cek(); else { veri = null; if (aktif === "gunlukHayat") gezin("ayarlar"); }
+    if (window.GunlukKopru && GunlukKopru.olcum) GunlukKopru.olcum(v).then(() => { if (v) cek(); });
+    if (!v) { veri = null; if (aktif === "gunlukHayat") gezin("ayarlar"); }
   };
   /* Drive'dan gelen ayarla menüyü eşitle */
   const eskiBirlestir = window.birlestir;

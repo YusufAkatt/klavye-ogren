@@ -123,10 +123,11 @@ class Ayarlar:
         a = json_oku(AYAR_DOSYASI, {})
         self.haric = [x.lower() for x in a.get("haric", VARSAYILAN_HARIC)]
         self.duraklat = bool(a.get("duraklat", False))
+        self.kapali = bool(a.get("kapali", True))   # varsayılan KAPALI: site Ayarlar'dan açınca (köprü POST /ayar) başlar; kalıcı
         self.ilk_kurulum_yapildi = bool(a.get("ilkKurulum", False))
 
     def kaydet(self):
-        json_yaz(AYAR_DOSYASI, {"haric": self.haric, "duraklat": self.duraklat, "ilkKurulum": self.ilk_kurulum_yapildi})
+        json_yaz(AYAR_DOSYASI, {"haric": self.haric, "duraklat": self.duraklat, "kapali": self.kapali, "ilkKurulum": self.ilk_kurulum_yapildi})
 
 
 class Olcer:
@@ -162,14 +163,16 @@ class Olcer:
 
     def kaydet(self):
         try:
-            json_yaz(VERI_DOSYASI, self.hesap.veri(not self.ayar.duraklat, SURUM))
+            json_yaz(VERI_DOSYASI, self.hesap.veri(not (self.ayar.duraklat or self.ayar.kapali), SURUM))
             self.hesap.degisti = False
         except Exception:
             pass
 
     def veri(self):
         """kopru.py için: VERI.md biçiminde kopya ("_" ile başlayan iç alanlar çıkarılır)."""
-        v = self.hesap.veri(not self.ayar.duraklat, SURUM)
+        v = self.hesap.veri(not (self.ayar.duraklat or self.ayar.kapali), SURUM)
+        if self.ayar.kapali:
+            v["kapali"] = True
         for g in v["gunler"].values():
             for t in g["tus"].values():
                 t.pop("_msn", None)
@@ -183,6 +186,11 @@ class Olcer:
 
     def duraklat_ayarla(self, d):
         self.ayar.duraklat = bool(d)
+        self.ayar.kaydet()
+        self.hesap.kes()
+
+    def kapali_ayarla(self, k):
+        self.ayar.kapali = bool(k)
         self.ayar.kaydet()
         self.hesap.kes()
 
@@ -268,7 +276,7 @@ class Olcer:
         if flags & LLKHF_INJECTED:
             return
         uyg = self._uygulama(hwnd)
-        if self.ayar.duraklat or uyg in self.ayar.haric:
+        if self.ayar.kapali or self.ayar.duraklat or uyg in self.ayar.haric:
             self.hesap.kes()
             return
         if self.sifre.sifre_mi(t - ISLEME_GECIKMESI):

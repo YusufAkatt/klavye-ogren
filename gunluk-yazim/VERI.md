@@ -24,7 +24,8 @@ Windows'ta her yerde yazılanları ölçen tepsi programı. Metin **kaydedilmez*
   "surum": 1,
   "program": "0.1.0",
   "guncellendi": 1765211400000,          // epoch ms
-  "olcumAcik": true,                     // tepsiden duraklatıldıysa false
+  "olcumAcik": true,                     // duraklatıldıysa ya da kapalıysa false
+  "kapali": true,                        // yalnız ölçüm kapalıyken var (varsayılan: kapalı; site Ayarlar'dan açınca başlar)
   "anlik": { "wpm": 42, "yaziyor": true }, // son ~60 sn'lik hız (tepsideki sayı)
   "gunler": {
     "2026-12-08": {                      // yerel tarih, YYYY-MM-DD
@@ -55,3 +56,6 @@ Kurallar:
 - Günler 90 günden eskiyse silinir. `veri.json` dosyasında tuşlarda iç alan `_msn` de bulunur; `/veri` yanıtında çıkarılır.
 - Windows duman testi: `python gunluk-yazim/deneme_windows.py` (gerçek veriye dokunmaz).
 - Site bu veriyi okurken `gunler` içindeki günleri üzerine yazarak (program her zaman tam günü verir) birleştirebilir.
+
+## Komut: POST /ayar
+Site, Ayarlar'daki "Günlük hayat ölçümü" kutusunu iletir: gövde `{"olcum": true|false}`. Origin zorunlu (yalnız https://yusufakatt.github.io), 1 KB sınır. Program ölçümü yalnız `true` komutuyla başlatır; varsayılan kapalıdır, ayarlar.json'da `kapali` olarak kalıcıdır. Tepsi menüsünde "Günlük hayat ölçümü açık" yerel anahtarı vardır.

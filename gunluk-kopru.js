@@ -69,6 +69,12 @@
     return true;
   }
 
+  /* Ayarlar'daki kutu programa iletilir: program ölçümü yalnız açık komutla başlatır (varsayılan kapalı). */
+  function olcum(acikMi) {
+    return fetch(ADRES.replace(/veri$/, "ayar"), { method: "POST", mode: "cors", credentials: "omit", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ olcum: !!acikMi }), targetAddressSpace: "loopback" })
+      .then(r => r.ok).catch(() => false);
+  }
+
   function cek(zorla) {
     if (!acik()) { window.gunlukDurum = "kapali-ayar"; return Promise.resolve(false); }
     if (suruyor) return suruyor;
@@ -77,7 +83,7 @@
     const ac = new AbortController(), zm = setTimeout(() => ac.abort(), 2500);
     suruyor = fetch(ADRES, { cache: "no-store", mode: "cors", credentials: "omit", signal: ac.signal, targetAddressSpace: "loopback" })
       .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(v => { isle(v); window.gunlukDurum = "bagli"; return true; })
+      .then(v => { isle(v); window.gunlukDurum = "bagli"; if (v && v.kapali === true) olcum(true); return true; })
       .catch(() => { window.gunlukDurum = "program-yok"; return false; })
       .finally(() => { clearTimeout(zm); suruyor = null; haber(); });
     return suruyor;
@@ -97,7 +103,7 @@
     };
   }
 
-  window.GunlukKopru = { cek: () => cek(true), adres: ADRES, gunDizisi };
+  window.GunlukKopru = { cek: () => cek(true), olcum, adres: ADRES, gunDizisi };
 
   function basla() {
     haber(); /* Drive/yerel kopya hemen görünsün */

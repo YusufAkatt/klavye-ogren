@@ -70,7 +70,8 @@ class Tepsi:
             pystray.MenuItem(self._ozet, None, enabled=False),
             pystray.MenuItem("Siteyi aç", lambda i, it: webbrowser.open(SITE), default=True),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Ölçümü duraklat", lambda i, it: self._duraklat(), checked=lambda it: self.o.ayar.duraklat),
+            pystray.MenuItem("Günlük hayat ölçümü açık", lambda i, it: self._kapat_ac(), checked=lambda it: not self.o.ayar.kapali),
+            pystray.MenuItem("Ölçümü duraklat", lambda i, it: self._duraklat(), checked=lambda it: self.o.ayar.duraklat, enabled=lambda it: not self.o.ayar.kapali),
             pystray.MenuItem("Hariç tutulan uygulamalar", pystray.Menu(self._haric_ogeler)),
         ]
         if otomatik_baslat is not None:
@@ -81,6 +82,11 @@ class Tepsi:
     def _duraklat(self):
         self.o.duraklat_ayarla(not self.o.ayar.duraklat)
         self._guncelle(zorla=True)
+
+    def _kapat_ac(self):
+        self.o.kapali_ayarla(not self.o.ayar.kapali)
+        self._guncelle(zorla=True)
+        self.icon.update_menu()
 
     def _haric(self, uyg):
         self.o.haric_degistir(uyg)
@@ -103,14 +109,16 @@ class Tepsi:
     # ---------- simge ----------
     def _guncelle(self, zorla=False):
         a = self.o.anlik()
-        if self.o.ayar.duraklat:
+        if self.o.ayar.kapali:
+            metin, soluk = "×", True
+        elif self.o.ayar.duraklat:
             metin, soluk = "II", True
         else:
             metin, soluk = (str(a["wpm"]) if a["wpm"] else "–"), not a["yaziyor"]
         if zorla or (metin, soluk) != self._son:
             self._son = (metin, soluk)
             self.icon.icon = simge_ciz(metin, soluk)
-        ipucu = ("Ölçüm duraklatıldı" if self.o.ayar.duraklat else f"Şu an: {a['wpm']} k/dk") + "\n" + self._ozet()
+        ipucu = ("Ölçüm kapalı" if self.o.ayar.kapali else "Ölçüm duraklatıldı" if self.o.ayar.duraklat else f"Şu an: {a['wpm']} k/dk") + "\n" + self._ozet()
         self.icon.title = ("10 Parmak • " + ipucu)[:127]
 
     def _dongu(self, icon):

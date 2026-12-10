@@ -30,7 +30,7 @@ _sunucu = None
 _is = None
 
 
-def _isleyici_yap(veri_getir):
+def _isleyici_yap(veri_getir, olcum_ayarla=None):
     class Isleyici(BaseHTTPRequestHandler):
         server_version = "OnParmakKopru/1"
         sys_version = ""
@@ -47,7 +47,7 @@ def _isleyici_yap(veri_getir):
             if kaynak in IZINLI_KAYNAKLAR:
                 self.send_header("Access-Control-Allow-Origin", kaynak)
                 self.send_header("Vary", "Origin")
-                self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type")
                 self.send_header("Access-Control-Max-Age", "600")
                 # Chrome Private Network Access (eski) ve Local Network Access ön kontrolü
@@ -76,6 +76,27 @@ def _isleyici_yap(veri_getir):
                 return self._yanit(403)
             self._yanit(204)
 
+        def do_POST(self):
+            # Site Ayarlar'daki "Günlük hayat ölçümü" kutusunu programa iletir: {"olcum": true|false}
+            if not self._host_dogru():
+                return self._yanit(403, {"hata": "host"})
+            kaynak = self.headers.get("Origin")
+            if kaynak not in IZINLI_KAYNAKLAR:  # Origin zorunlu (CSRF'e karşı)
+                return self._yanit(403, {"hata": "kaynak"})
+            if self.path.split("?", 1)[0] != "/ayar" or olcum_ayarla is None:
+                return self._yanit(404, {"hata": "yok"})
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > 1024:
+                    return self._yanit(413, {"hata": "buyuk"})
+                d = json.loads(self.rfile.read(n) or b"{}")
+                if not isinstance(d, dict) or not isinstance(d.get("olcum"), bool):
+                    return self._yanit(400, {"hata": "biçim"})
+                olcum_ayarla(d["olcum"])
+            except Exception as e:
+                return self._yanit(400, {"hata": "istek", "ayrinti": str(e)[:100]})
+            self._yanit(200, {"olcum": d["olcum"]})
+
         def do_GET(self):
             if not self._host_dogru():
                 return self._yanit(403, {"hata": "host"})
@@ -99,13 +120,13 @@ def _isleyici_yap(veri_getir):
     return Isleyici
 
 
-def baslat(veri_getir):
+def baslat(veri_getir, olcum_ayarla=None):
     """Sunucuyu arka planda başlatır. Port doluysa (program iki kez açıldıysa) False döner."""
     global _sunucu, _is
     if _sunucu:
         return True
     try:
-        _sunucu = ThreadingHTTPServer((ADRES, PORT), _isleyici_yap(veri_getir))
+        _sunucu = ThreadingHTTPServer((ADRES, PORT), _isleyici_yap(veri_getir, olcum_ayarla))
     except OSError:
         _sunucu = None
         return False

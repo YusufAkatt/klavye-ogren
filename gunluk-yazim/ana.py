@@ -56,7 +56,7 @@ def main():
     kopru = None
     try:
         import kopru as _k
-        _k.baslat(olcer.veri)
+        _k.baslat(olcer.veri, lambda a: olcer.kapali_ayarla(not a))
         kopru = _k
     except Exception:
         pass

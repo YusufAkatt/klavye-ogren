@@ -31,7 +31,7 @@ olcer.Olcer._cevir = staticmethod(lambda vk, scan, hkl, shift, caps, altgr: HARI
 
 def yeni(sil=True):
     if sil and os.path.exists(olcer.VERI_DOSYASI): os.remove(olcer.VERI_DOSYASI)
-    o = olcer.Olcer(); olcer.surec_adi = lambda h: "notepad.exe"; return o
+    o = olcer.Olcer(); o.ayar.kapali = False; olcer.surec_adi = lambda h: "notepad.exe"; return o
 t = [time.time()]
 def yaz(o, s, hwnd=1, aralik=0.2, enj=False, ctrl=False):
     for c in s:
@@ -111,5 +111,19 @@ istek = urllib.request.Request("http://127.0.0.1:47210/veri", headers={"Origin":
 op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 v = json.loads(op.open(istek).read())
 bak(v["gunler"] and "_msn" not in json.dumps(v) and v["olcumAcik"] is True, "köprü /veri programın verisini veriyor")
+# Site komutu: varsayılan kapalı, POST /ayar ile açılır/kapanır, Origin zorunlu
+o3 = yeni(False); o3.ayar.kapali = True; o3.ayar.kaydet = lambda: None
+kopru.durdur(); kopru.baslat(o3.veri, lambda a: o3.kapali_ayarla(not a))
+yaz(o3, "ab "); bak(gun(o3).get("vurus", 0) == gun(o2)["vurus"] if False else o3.veri()["kapali"] is True, "kapalıyken kapali=true")
+def post(d, origin="https://yusufakatt.github.io"):
+    h = {"Content-Type": "application/json"}
+    if origin: h["Origin"] = origin
+    try: return op.open(urllib.request.Request("http://127.0.0.1:47210/ayar", json.dumps(d).encode(), h)).status
+    except urllib.error.HTTPError as e: return e.code
+bak(post({"olcum": True}, None) == 403 and o3.ayar.kapali, "Origin'siz komut reddedildi")
+bak(post({"olcum": True}, "https://kotu.example") == 403 and o3.ayar.kapali, "yabancı kaynak reddedildi")
+bak(post({"olcum": "evet"}) == 400, "bozuk komut reddedildi")
+bak(post({"olcum": True}) == 200 and not o3.ayar.kapali and "kapali" not in o3.veri(), "site açınca ölçüm açıldı")
+bak(post({"olcum": False}) == 200 and o3.ayar.kapali, "site kapatınca ölçüm kapandı")
 kopru.durdur()
 print("\n%d hata" % len(HATA)); sys.exit(1 if HATA else 0)
