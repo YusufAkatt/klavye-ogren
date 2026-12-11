@@ -40,3 +40,49 @@
   new MutationObserver(function () { if (!bekle) { bekle = true; requestAnimationFrame(isle); } }).observe(app, { childList: true });
   if (app.children.length) isle();
 })();
+
+/* Pratik formunu net başlıklı, konturlu bölümlere ayırır (Mod / İçerik / Hedef / Yazım kuralları). Sayfa her çizildiğinde bir kez çalışır. */
+(function () {
+  var app = document.getElementById("app");
+  if (!app) return;
+  var GRUP = [
+    ["Mod", ["Mod", "Cümle uzunluğu", "Gösterim süresi", "Tur sayısı"]],
+    ["İçerik", ["İçerik", "Tür", "Uzunluk", "Konu", "Tuşlar"]],
+    ["Hedef ve süre", ["Hedef", "Süre", "Kelime", "Seviye", "Tempo işareti"]],
+    ["Yazım kuralları", ["Hata olursa", "Kör mod"]]
+  ];
+  function anahtar(el) {
+    if (el.tagName === "LABEL") { var s = el.querySelector("span"); return s ? s.childNodes[0].textContent.trim() : ""; }
+    return null;
+  }
+  function duzenle() {
+    var f = app.querySelector(".form");
+    if (!f || f._vg) return;
+    f._vg = 1;
+    var kutular = GRUP.map(function (g) { return { ad: g[0], liste: g[1], el: [] }; }), son = null, kalan = [];
+    Array.prototype.slice.call(f.children).forEach(function (el) {
+      var a = anahtar(el), hedef = null;
+      if (a !== null) kutular.some(function (k) { if (k.liste.indexOf(a) >= 0) { hedef = k; return true; } });
+      else hedef = son;               /* etiket olmayan öğe (açıklama, metin kutusu) kendinden önceki grupla gider */
+      if (!hedef) { kalan.push(el); return; }
+      hedef.el.push(el); son = hedef;
+    });
+    kutular.forEach(function (k, i) { if (k.el.length === 0) return; });
+    var out = document.createDocumentFragment();
+    var sira = 0;
+    kutular.forEach(function (k) {
+      if (!k.el.length) return;
+      sira++;
+      var s = document.createElement("fieldset"); s.className = "vzGrp";
+      var l = document.createElement("legend"); l.innerHTML = "<i>" + sira + "</i>" + k.ad; s.appendChild(l);
+      k.el.forEach(function (e) { s.appendChild(e); });
+      out.appendChild(s);
+    });
+    kalan.forEach(function (e) { out.appendChild(e); });
+    f.appendChild(out);
+    f.classList.add("vzForm");
+  }
+  var bekle = false;
+  new MutationObserver(function () { if (!bekle) { bekle = true; requestAnimationFrame(function () { bekle = false; duzenle(); }); } }).observe(app, { childList: true, subtree: true });
+  duzenle();
+})();

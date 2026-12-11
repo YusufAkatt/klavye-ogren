@@ -86,3 +86,16 @@ td:nth-child(2),td:nth-child(3){font-family:var(--mono)}
 .panel svg:not(.vhSp):not([aria-hidden]){max-width:100%}
 
 @media (prefers-reduced-motion:reduce){.key{transition:none}}
+
+/* ---------- Pratik: konturlu bölümler ---------- */
+.vzForm{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.vzGrp{margin:0;min-width:0;border:1px solid var(--border);border-radius:8px;padding:2px 18px 4px;background:var(--glass);position:relative}
+.vzGrp::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;border-radius:8px 0 0 8px;background:linear-gradient(180deg,var(--a1),var(--a2));opacity:.55}
+.vzGrp legend{display:flex;align-items:center;gap:8px;padding:0 10px;margin-left:-4px;font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.vzGrp legend i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid var(--border2);border-radius:5px;color:var(--text);font-size:.7rem}
+.vzGrp label:first-of-type{padding-top:12px}
+.vzGrp label:last-of-type{border-bottom:0}
+.vzGrp label+label{border-top:0}
+.vzGrp .pm-acik{margin:-6px 2px 12px;padding:9px 12px;border:1px dashed var(--border);border-radius:6px;font-size:.82rem;line-height:1.5}
+.vzGrp textarea{margin:8px 0}
+@media (max-width:700px){.vzGrp{padding:2px 12px 4px}}

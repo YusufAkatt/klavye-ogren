@@ -28,19 +28,43 @@ body.vYaz .vkIsik.ac{opacity:.35}
 body.vYaz .vkKat::before,body.vYaz .vkKat::after,body.vYaz .vkIz{opacity:.5}
 html[data-tema="acik"] .vkIz{background-image:linear-gradient(to right,rgba(0,0,0,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.05) 1px,transparent 1px)}
 html[data-tema="acik"] .vkKat::before,html[data-tema="acik"] .vkKat::after{opacity:.55}
-@media (max-width:1100px){.vkKat::before,.vkKat::after,.vkIz,.vkCz{display:none}}
+@media (max-width:1100px){.vkKat::before,.vkKat::after,.vkIz,.vkCz,.vkSd{display:none}}
 @media (hover:none){.vkIsik{display:none}}
 
-/* Yan paneller (≥1280px; yazma ekranında gizli) */
-.vkYan{position:fixed;top:92px;z-index:1;display:none;flex-direction:column;gap:12px;
-  width:min(236px,calc((100vw - 1040px)/2 - 44px))}
-.vkYan.s{left:20px}
-.vkYan.g{right:20px}
+/* Yan süsler (geometri, tuş motifleri, köşe işaretleri, kayan ışık hatları) */
+.vkSd{position:absolute;top:0;bottom:0;width:calc((100vw - 1040px)/2);color:rgba(140,150,255,.22);overflow:hidden}
+.vkSd.s{left:0}.vkSd.g{right:0}
+.vkSv{position:absolute;inset:0;width:100%;height:100%}
+.vkKo{position:absolute;width:18px;height:18px;border:0 solid rgba(140,150,255,.5)}
+.vkKo.a{left:14px;top:76px;border-left-width:1px;border-top-width:1px}
+.vkKo.b{right:14px;top:76px;border-right-width:1px;border-top-width:1px}
+.vkKo.c{left:14px;bottom:14px;border-left-width:1px;border-bottom-width:1px}
+.vkKo.d{right:14px;bottom:14px;border-right-width:1px;border-bottom-width:1px}
+.vkTs{position:absolute;width:44px;height:44px;border:1px solid rgba(140,150,255,.3);border-bottom-width:3px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font:500 .95rem var(--mono);font-style:normal;color:rgba(170,180,255,.5);background:rgba(120,130,255,.04)}
+.vkHt{position:absolute;top:0;width:1px;height:140px;background:linear-gradient(to bottom,transparent,rgba(130,150,255,.7),transparent);
+  opacity:.55;will-change:transform;animation:vkAk 15s linear infinite}
+@keyframes vkAk{from{transform:translateY(-160px)}to{transform:translateY(110vh)}}
+body.vYaz .vkHt{animation-play-state:paused;opacity:0}
+body.vYaz .vkTs{opacity:.5}
+@media (prefers-reduced-motion:reduce){.vkHt{display:none}}
+html[data-tema="acik"] .vkSd{color:rgba(80,90,200,.22)}
+html[data-tema="acik"] .vkTs{color:rgba(60,70,180,.55)}
+@media (max-width:1280px){.vkTs{display:none}}
+
+/* Yan paneller (≥1280px; yazma ekranında gizli). Sığmayan kartlar ikinci (kırpılan) sütuna düşer. */
+.vkYan{--vkS:calc((100vw - 1040px)/2);--vkW:clamp(88px,calc(var(--vkS) - 48px),340px);
+  position:fixed;top:84px;bottom:16px;z-index:1;display:none;flex-flow:column wrap;align-content:flex-start;gap:12px;overflow:hidden;
+  width:var(--vkW)}
+.vkYan.s{left:calc((var(--vkS) - var(--vkW))/2)}
+.vkYan.g{right:calc((var(--vkS) - var(--vkW))/2)}
 @media (min-width:1280px){.vkYan{display:flex}}
 body.vYaz .vkYan{display:none}
+.vkYan>.vkK{width:100%;flex:none}
 .vkK{background:var(--glass);border:1px solid var(--border);border-radius:8px;padding:14px;position:relative;overflow:hidden;
   opacity:0;transform:translateY(8px);animation:vkGir .6s var(--ease) forwards}
-.vkYan .vkK:nth-child(2){animation-delay:.08s}.vkYan .vkK:nth-child(3){animation-delay:.16s}
+.vkK::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--a1),var(--a2),transparent);opacity:.4}
+.vkYan .vkK:nth-child(2){animation-delay:.07s}.vkYan .vkK:nth-child(3){animation-delay:.14s}.vkYan .vkK:nth-child(4){animation-delay:.21s}.vkYan .vkK:nth-child(5){animation-delay:.28s}
 @keyframes vkGir{to{opacity:1;transform:none}}
 .vkK h4{margin:0 0 10px;font-size:.72rem;font-weight:500;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .vkHal{position:relative;width:76px;height:76px;margin:0 auto}
@@ -56,6 +80,21 @@ body.vYaz .vkYan{display:none}
 .vkIp small{display:block;margin-top:6px;color:var(--muted);font-size:.74rem}
 .vkBt{display:block;width:100%;margin-top:10px;padding:8px 10px;border-radius:6px;border:1px solid var(--border);background:var(--glass2);color:var(--text);font:inherit;font-size:.78rem;text-align:left;cursor:pointer;transition:border-color .2s}
 .vkBt:hover{border-color:var(--border2)}
-/* Dar yan boşlukta (1280-1520) yalnız sayılar */
-@media (max-width:1520px){.vkYan.g{display:none}.vkIp,.vkBt,.vkK .vhSp,.vkHide{display:none}.vkK{padding:12px 10px}.vkS{flex-direction:column;gap:0;align-items:flex-start}.vkHal{width:62px;height:62px}}
+.vkCbs{display:flex;gap:6px;align-items:flex-end;height:64px}
+.vkCb{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;position:relative}
+.vkCb i{display:block;width:100%;border-radius:3px;background:var(--glass2);border:1px solid var(--border)}
+.vkCb.bu i{background:linear-gradient(180deg,var(--a1),var(--a2));border-color:transparent}
+.vkCb em{font:normal .6rem var(--mono);color:var(--muted)}
+.vkIsi{display:flex;flex-direction:column;gap:4px;align-items:center}
+.vkKr{display:flex;gap:3px}
+.vkKr u{text-decoration:none;flex:none;width:17px;height:19px;font:.58rem/17px var(--mono);text-align:center;color:var(--muted);border:1px solid var(--border);border-radius:3px;text-transform:uppercase}
+.vkBar{height:8px;border-radius:4px;background:var(--glass2);overflow:hidden;margin-top:2px}
+.vkBar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--a1),var(--a2))}
+.vkKl{font:500 1.05rem var(--mono);letter-spacing:-.02em;text-align:center;padding:6px 0;word-break:break-all;
+  background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.vkKs{display:grid;grid-template-columns:1fr 1fr;gap:8px 6px;font-size:.74rem;color:var(--muted)}
+.vkKs kbd{font:500 .68rem var(--mono);padding:1px 5px;border:1px solid var(--border2);border-bottom-width:2px;border-radius:4px;color:var(--text);margin-right:4px}
+/* Orta yan boşlukta (1280-1520) yalnız küçük özet kartları, iki yanda */
+@media (max-width:1520px){.vkYan>.vkK:not(.vkM){display:none}.vkK{padding:12px 10px}.vkHal{width:62px;height:62px}.vkS{flex-direction:column;gap:0;align-items:flex-start}}
+@media (max-width:1520px){.vkKl{font-size:.74rem}.vkKat .vkSd .vkHt{display:none}}
 @media (prefers-reduced-motion:reduce){.vkK{animation:none;opacity:1;transform:none}.vkIsik{display:none}}
