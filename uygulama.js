@@ -208,8 +208,11 @@ function yazBaslat(o) {
     '<div class="stat"><b id="sTime">' + (o.sure ? sureStr(o.sure) : "0:00") + '</b><span>' + (o.sure ? "Kalan süre" : "Süre") + '</span></div>' +
     '<div class="stat"><b id="sProg">' + (o.suresiz ? "0" : "0%") + '</b><span>' + (o.suresiz ? "Kelime" : "İlerleme") + '</span></div></div>' +
     (kb ? '<div class="hint" id="hint"></div>' : '<div class="hint muted">' + (o.mod === "sinav" ? "Sınav modu: ipucu yok, hatalı tuşta durmaz." : o.kor ? "Kör mod: klavye çizimi gizli." : "") + (o.hatasiz ? " Hatasız mod: ilk hatada deneme biter." : "") + (o.duzelt ? " Düzeltme modu: hata yaparsan Backspace ya da Delete ile geri silip doğrusunu yaz. Hatalar yine sayılır." : "") + "</div>") +
-    '<div class="text" id="text"></div>' + (o.kaynak ? '<p class="muted kaynak" style="text-align:right;margin:6px 4px 0;font-style:italic">— ' + String(o.kaynak).replace(/</g, "&lt;") + "</p>" : "") + (kb ? kbHTML() + (save.ayar.eller !== false && window.ellerHTML ? ellerHTML() : "") : "") +
+    (kb && save.ayar.eller !== false && window.ellerYan ? '<div class="yazAlan"><div class="eller eYan eSol" id="eller" aria-hidden="true">' + ellerYan("sol") + '</div><div class="yazOrta">' : "") +
+    '<div class="text" id="text"></div>' + (o.kaynak ? '<p class="muted kaynak" style="text-align:right;margin:6px 4px 0;font-style:italic">— ' + String(o.kaynak).replace(/</g, "&lt;") + "</p>" : "") +
+    (kb && save.ayar.eller !== false && window.ellerYan ? '</div><div class="eller eYan eSag" aria-hidden="true">' + ellerYan("sag") + "</div></div>" : "") + (kb ? kbHTML() : "") +
     '<div class="btns">' + (o.suresiz ? '<button onclick="yazCik()">← Çık</button><button class="primary" onclick="suresizBitir()">■ Bitir (Esc)</button>' : '<button onclick="yazCik()">← Çık (Esc)</button>') + '<button onclick="if(sonBaslat)sonBaslat()">↻ Yeniden başla (Tab)</button></div></section>';
+  window.scrollTo(0, 0); /* başka sayfadan (örn. Pratik'in altından) gelince yazma ekranı yukarıdan açılsın */
   render();
   if (window.KY) KY.basla(S);
   window.addEventListener("keydown", tusBas);

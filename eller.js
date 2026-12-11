@@ -22,9 +22,15 @@
     h += '<rect class="el-p el-bas" data-f="th" x="128" y="96" width="46" height="21" rx="10.5" transform="rotate(28 128 106)"/>';
     return yon === "sol" ? "<g>" + h + "</g>" : '<g transform="translate(420,0) scale(-1,1)">' + h + "</g>";
   }
+  /* yan: "sol" | "sag" -> tek elin SVG'si (yazma ekranında iki yanda); verilmezse iki el yan yana (Profil vb.) */
+  window.ellerYan = function (yan) {
+    const vb = yan === "sol" ? "0 0 210 150" : "210 0 210 150";
+    return '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet">' + el(yan) +
+      '<g class="el-etiket" data-y="' + (yan === "sol" ? "l" : "r") + '" style="display:none"><rect x="-13" y="-13" width="26" height="22" rx="7"/><text x="0" y="3"></text></g></svg>';
+  };
   window.ellerHTML = function () {
     return '<div class="eller" id="eller" aria-hidden="true"><svg viewBox="0 0 420 150" preserveAspectRatio="xMidYMid meet">' +
-      el("sol") + el("sag") + '<g id="elEtiket" class="el-etiket" style="display:none"><rect x="-13" y="-13" width="26" height="22" rx="7"/><text x="0" y="3"></text></g></svg>' + "</div>";
+      el("sol") + el("sag") + '<g class="el-etiket" data-y="*" style="display:none"><rect x="-13" y="-13" width="26" height="22" rx="7"/><text x="0" y="3"></text></g></svg>' + "</div>";
   };
   /* parmağın ucunun ekran koordinatı (etiket için) */
   function uc(f) {
@@ -40,15 +46,18 @@
     /* büyük harf: karşı elin serçe parmağı Shift'e basar */
     const shift = ch && ch !== lo && hedef && hedef !== "th" ? (hedef[0] === "l" ? "rp" : "lp") : null;
     const yanlis = yanlisTus ? (yanlisTus === " " ? "th" : FMAP[yanlisTus] || null) : null;
-    kutu.querySelectorAll("[data-f]").forEach(e => {
+    document.querySelectorAll(".eller [data-f]").forEach(e => {
       const f = e.dataset.f;
       e.classList.toggle("on", f === hedef || f === shift);
       e.classList.toggle("hata", !!yanlis && f === yanlis && f !== hedef);
     });
-    const et = document.getElementById("elEtiket"), u = hedef && uc(hedef);
-    if (u && ch) {
-      et.style.display = ""; et.setAttribute("transform", "translate(" + u.x + "," + u.y + ")");
-      et.querySelector("text").textContent = ch.toLocaleUpperCase("tr");
-    } else et.style.display = "none";
+    const u = hedef && uc(hedef);
+    document.querySelectorAll(".eller .el-etiket").forEach(et => {
+      const y = et.dataset.y;
+      if (u && ch && (y === "*" || y === hedef[0])) {
+        et.style.display = ""; et.setAttribute("transform", "translate(" + u.x + "," + u.y + ")");
+        et.querySelector("text").textContent = ch.toLocaleUpperCase("tr");
+      } else et.style.display = "none";
+    });
   };
 })();
