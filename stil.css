@@ -171,3 +171,15 @@ nav button.tab{padding:8px 9px!important;font-size:.92rem}
 .seo-giris h2{font-size:1rem;color:var(--text);margin:18px 0 6px}
 .seo-giris h3{font-size:.92rem;color:var(--text);margin:12px 0 2px}
 .seo-giris p{margin:0 0 6px}
+
+/* Yazma ekranı: eller iki yanda, metin ortada */
+.yazAlan{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr) minmax(110px,170px);gap:14px;align-items:center;margin-bottom:6px}
+.yazOrta{min-width:0}
+.eYan{margin:0;max-width:none}
+.yazAlan .eSol{grid-column:1;grid-row:1}.yazAlan .yazOrta{grid-column:2;grid-row:1}.yazAlan .eSag{grid-column:3;grid-row:1}
+@media (max-width:860px){
+  .yazAlan{grid-template-columns:1fr 1fr;gap:6px 10px}
+  .yazAlan .yazOrta{grid-column:1/3;grid-row:1}
+  .yazAlan .eSol{grid-column:1;grid-row:2}.yazAlan .eSag{grid-column:2;grid-row:2}
+  .eYan{max-width:200px}.yazAlan .eSol{justify-self:end}.yazAlan .eSag{justify-self:start}
+}
