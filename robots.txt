@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yusufakatt.github.io/klavye-ogren/sitemap.xml
+Sitemap: https://klavye-ogren.vercel.app/sitemap.xml

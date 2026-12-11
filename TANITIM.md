@@ -1,6 +1,6 @@
 # Siteyi ücretsiz tanıtma rehberi
 
-Site: https://yusufakatt.github.io/klavye-ogren/
+Site: https://klavye-ogren.vercel.app/
 Depo: https://github.com/YusufAkatt/klavye-ogren
 
 Genel kural: Her yere AYNI GÜN yazma. Haftada 1-2 yer yeter. Hepsinde "yazar benim" diye dürüst ol, sadece link bırakıp kaçma, gelen yorumlara cevap ver. Aynı metni kopyalama, her yere biraz değiştir.
@@ -14,7 +14,7 @@ github.com/YusufAkatt/klavye-ogren sayfasında sağ üstte dişli (About) simges
 **Description (yapıştır):**
 `Sıfırdan 10 parmak klavye öğreten ücretsiz Türkçe site: seviye testi, 60+ ders, oyunlar, zabıt katipliği sınav provası.`
 
-**Website:** `https://yusufakatt.github.io/klavye-ogren/`
+**Website:** `https://klavye-ogren.vercel.app/`
 
 **Topics (tek tek yaz, Enter'a bas):**
 `10-parmak-klavye` `klavye-ogrenme` `typing-tutor` `touch-typing` `typing-test` `turkish` `turkce` `f-klavye` `q-klavye` `zabit-katipligi` `javascript` `education`
@@ -81,14 +81,14 @@ Başka dizin için para/geri bağlantı şartı varsa REDDET.
 Teknik SEO konusu doğrulama etiketini ve sitemap'i hazırlıyor. Sen sadece şunları sırayla yap:
 
 **Google Search Console** (search.google.com/search-console)
-1. Gmail ile giriş, "Mülk ekle" > "URL öneki" > `https://yusufakatt.github.io/klavye-ogren/` 
+1. Gmail ile giriş, "Mülk ekle" > "URL öneki" > `https://klavye-ogren.vercel.app/` 
 2. Doğrulama: "HTML etiketi" seç, verdiği `<meta ...>` satırını bana/koordinatöre yapıştır, siteye eklenir. Sonra "Doğrula".
 3. Sol menü "Site Haritaları" > `sitemap.xml` yaz > Gönder.
 4. Üstteki arama kutusuna sitenin adresini yapıştır > "Dizine eklenmesini iste". 
 
 **Bing Webmaster Tools** (bing.com/webmasters)
 1. Microsoft/Google hesabıyla giriş. Google Search Console'dan "içe aktar" seçeneği var, en kolayı bu.
-2. Sitemap gönder: `https://yusufakatt.github.io/klavye-ogren/sitemap.xml`
+2. Sitemap gönder: `https://klavye-ogren.vercel.app/sitemap.xml`
 
 **Yandex Webmaster** (webmaster.yandex.com): Türkiye'de arama payı küçük ama bedava. Hesap aç, siteyi ekle, aynı meta etiketle doğrula, sitemap ekle.
 

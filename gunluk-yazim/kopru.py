@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 47210
 ADRES = "127.0.0.1"
-IZINLI_KAYNAKLAR = {"https://yusufakatt.github.io"}
+IZINLI_KAYNAKLAR = {"https://yusufakatt.github.io", "https://klavye-ogren.vercel.app"}
 IZINLI_HOST = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 SURUM = 1
 

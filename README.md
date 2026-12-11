@@ -2,7 +2,7 @@
 
 Sıfırdan **10 parmakla (bakmadan) klavye yazmayı** öğreten, tamamen **ücretsiz**, reklamsız ve kayıt gerektirmeyen bir Türkçe web sitesi.
 
-**Canlı adres:** https://yusufakatt.github.io/klavye-ogren/
+**Canlı adres:** https://klavye-ogren.vercel.app/
 
 ## Ne yapar?
 
@@ -18,7 +18,7 @@ Sıfırdan **10 parmakla (bakmadan) klavye yazmayı** öğreten, tamamen **ücre
 
 ## Nasıl kullanılır?
 
-1. https://yusufakatt.github.io/klavye-ogren/ adresini açın.
+1. https://klavye-ogren.vercel.app/ adresini açın.
 2. Seviye testini yapın ya da ilk dersten başlayın.
 3. Her gün 15-20 dakika, bakmadan ve acele etmeden çalışın.
 

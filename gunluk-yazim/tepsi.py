@@ -5,7 +5,7 @@ import webbrowser
 import pystray
 from PIL import Image, ImageDraw, ImageFont
 
-SITE = "https://yusufakatt.github.io/klavye-ogren/"
+SITE = "https://klavye-ogren.vercel.app/"
 BOYUT = 64
 
 try:
