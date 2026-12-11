@@ -359,12 +359,18 @@ function sonucKutu(s, net) { return (s.seri && s.seri.length > 2 ? '<div style="
 /* ---------- Gezinme ---------- */
 const SAYFALAR = [["home", "Ana sayfa"], ["dersler", "Dersler"], ["test", "Hız testi"], ["pratik", "Pratik"], ["oyunlar", "Oyunlar"], ["zabit", "Zabıt provası"], ["analiz", "Analiz"], ["profil", "Profil"], ["ayarlar", "Ayarlar"]];
 let aktif = "home";
-function gezin(ad) { aktif = ad; modalKapat(); yazDurdur(); window[ad](); }
+function gezin(ad) { window._sayfaUst = true; aktif = ad; modalKapat(); yazDurdur(); window[ad](); }
 function nav() {
   $("#nav").innerHTML = '<div class="logo" onclick="gezin(\'home\')">⌨ 10 Parmak <span>Klavye Öğren</span></div>' +
     SAYFALAR.map(([k, t]) => '<button class="tab' + (k === aktif ? " on" : "") + '" title="Kısayol: ' + (SAYFALAR.findIndex(x => x[0] === k) + 1) + '" onclick="gezin(\'' + k + '\')">' + t + "</button>").join("");
 }
-function sayfa(ad, html) { aktif = ad; nav(); app.innerHTML = html; window.scrollTo(0, 0); }
+function sayfa(ad, html) {
+  /* Aynı sayfa içinde yeniden çizimde (ayar değişimi vb.) kaydırma konumu korunur; sayfa değişince başa dönülür */
+  const ayni = window._sonSayfa === ad && !window._sayfaUst, y = window.scrollY;
+  window._sonSayfa = ad; window._sayfaUst = false;
+  aktif = ad; nav(); app.innerHTML = html;
+  if (ayni) window.scrollTo(0, y); else window.scrollTo(0, 0);
+}
 
 /* ---------- Ana sayfa ---------- */
 function seviyeKapi() { return !save.seviye && !save.atladi; }
