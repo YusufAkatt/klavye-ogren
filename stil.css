@@ -13,13 +13,19 @@
 html,body{margin:0;min-height:100%}
 body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;color:var(--text);background:#0d111d;min-height:100vh;overflow-x:hidden}
 .bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(160deg,#0d111d,#131a2e 60%,#0f1a24)}
-.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.42;animation:float 26s ease-in-out infinite}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.42}
+/* Performans: arka plan lekeleri artık hareket etmiyor. Hareket ettiklerinde her karede tüm buzlu cam panellerin
+   bulanıklığı yeniden hesaplanıyor, zayıf ekran kartlarında yazarken ciddi kasma yapıyordu. */
 .b1{width:520px;height:520px;background:#3a4c86;left:-140px;top:-120px}
 .b2{width:460px;height:460px;background:#3b3a74;right:-120px;top:30%;animation-delay:-9s}
 .b3{width:420px;height:420px;background:#245a66;left:30%;bottom:-200px;animation-delay:-16s}
 @keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,-30px)}}
 
-.glass{background:var(--glass);backdrop-filter:blur(26px) saturate(140%);-webkit-backdrop-filter:blur(26px) saturate(140%);border:1px solid var(--border);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08)}
+.glass{background:var(--glass);border:1px solid var(--border);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08)}
+/* Gerçek arka plan bulanıklığı (backdrop-filter) yalnız sayfanın üstünde kayan parçalarda: üst menü, açılır menü, pencere.
+   Paneller zaten bulanık lekelerin üstünde durduğu için aynı görünür; ama her vuruşta yeniden bulanıklaştırma
+   yapılmadığından yazma ekranı akıcı olur. */
+nav.top.glass,.mnDrop.glass,.modal .box.glass{backdrop-filter:blur(26px) saturate(140%);-webkit-backdrop-filter:blur(26px) saturate(140%)}
 .wrap{max-width:980px;margin:0 auto;padding:18px}
 nav.top{display:flex;align-items:center;gap:6px;padding:10px 14px;margin-bottom:18px;flex-wrap:wrap}
 .logo{font-weight:700;margin-right:auto;cursor:pointer;letter-spacing:.2px}
@@ -116,7 +122,7 @@ nav button.tab{padding:8px 9px!important;font-size:.92rem}
 .el-p,.el-avuc{fill:#1b2236;stroke:rgba(255,255,255,.2);stroke-width:1.2;transition:fill .15s,stroke .15s}
 .el-avuc{fill:#1b2236}
 .el-uc{fill:rgba(255,255,255,.18);transition:fill .15s}
-.el-p.on{fill:#e9eeff;stroke:#fff;filter:drop-shadow(0 0 7px rgba(207,220,255,.75));animation:elBas .9s ease-in-out infinite}
+.el-p.on{fill:#e9eeff;stroke:#fff;stroke-width:2.2;animation:elBas .9s ease-in-out infinite}
 .el-uc.on{fill:#10162a}
 .el-p.hata{fill:rgba(255,154,168,.55);stroke:var(--bad)}
 @keyframes elBas{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
