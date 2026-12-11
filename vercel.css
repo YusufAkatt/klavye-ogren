@@ -1,4 +1,4 @@
-/* Vercel tarzı arayüz katmanı (vercel.js ile birlikte). En son yüklenir, eski buzlu cam görünümünü üzerine yazar.
+/* Vercel tarzı arayüz katmanı (vx.js ile birlikte). En son yüklenir, eski buzlu cam görünümünü üzerine yazar.
    Performans kuralları: blur yalnız üst menü / açılır menü / pencerede; arka plan ve kartlar statik;
    animasyonlar yalnız transform/opacity ve bir kez; sürekli animasyon yok; hareket azaltma desteklenir. */
 @font-face{font-family:"Geist";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/geist-400.woff2) format("woff2")}

@@ -1,4 +1,4 @@
-/* Profil ve Analiz sayfalarına büyük rakam sayma + ince hız grafiği ekler (vercel.js VX yardımcılarıyla). Yazma ekranında çalışmaz. */
+/* Profil ve Analiz sayfalarına büyük rakam sayma + ince hız grafiği ekler (vx.js VX yardımcılarıyla). Yazma ekranında çalışmaz. */
 (function () {
   var app = document.getElementById("app");
   if (!app || !window.VX) return;
