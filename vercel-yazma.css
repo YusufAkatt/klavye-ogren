@@ -1,0 +1,88 @@
+/* Pratik, yazma, sonuç, İlerleme (Profil/Analiz) ekranları — Vercel dili. vercel.css'ten sonra yüklenir.
+   Yalnız statik stil; animasyon transform/opacity ve bir kez. */
+
+/* ---------- Sayfa başlıkları ---------- */
+.panel>h1{font-size:clamp(1.6rem,3.4vw,2.2rem);font-weight:600;letter-spacing:-.04em;margin-bottom:6px;
+  background:linear-gradient(180deg,#fff 40%,#8f8f8f);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-tema="acik"] .panel>h1{background:linear-gradient(180deg,#000 40%,#666);-webkit-background-clip:text;background-clip:text}
+.panel>h2{font-size:.78rem;font:500 .75rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.panel{position:relative;overflow:hidden}
+.panel::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--a1),var(--a2),transparent);opacity:.45}
+
+/* ---------- Pratik formu ---------- */
+.form{gap:0}
+.form label{padding:16px 2px;border-bottom:1px solid var(--border);align-items:flex-start}
+.form label:last-child{border-bottom:0}
+.form label>span{flex:0 0 190px;font-weight:500;letter-spacing:-.01em;padding-top:8px}
+.form label>span small{font-weight:400;font-size:.76rem;line-height:1.45;margin-top:4px;max-width:180px}
+.form .seg{flex:1;justify-content:flex-end;gap:6px}
+.seg button{padding:7px 13px;font-size:.88rem;border-radius:6px}
+.seg button.on{box-shadow:0 0 0 1px var(--text),0 6px 22px -8px var(--aglow)}
+.form textarea,textarea{background:var(--glass)!important;border-radius:8px!important;font-family:var(--mono)!important;font-size:.9rem}
+textarea:focus{outline:none;border-color:var(--a1)!important;box-shadow:0 0 0 1px var(--a1),0 0 30px -8px var(--aglow)}
+.form+.btns{margin-top:22px}
+.form+.btns button.primary{padding:12px 40px;font-size:1rem}
+@media (max-width:700px){
+  .form label{flex-direction:column;gap:8px}
+  .form label>span{flex:none;padding-top:0}
+  .form label>span small{max-width:none}
+  .form .seg{justify-content:flex-start}
+}
+
+/* ---------- İstatistik kutuları: büyük mono rakamlar ---------- */
+.statbar{gap:12px}
+.stat{background:var(--glass)!important;border:1px solid var(--border);border-radius:8px!important;padding:16px 10px;text-align:left}
+.stat b{font:500 1.9rem/1.1 var(--mono);letter-spacing:-.04em;text-align:left;margin-bottom:4px}
+.stat span{font-size:.76rem;color:var(--muted);text-align:left}
+.stat b{background:linear-gradient(180deg,var(--text) 40%,color-mix(in srgb,var(--text) 55%,transparent));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- Yazma ekranı ---------- */
+body.vYaz .panel>.statbar{gap:10px;margin-bottom:10px}
+body.vYaz .panel>.statbar .stat{padding:10px 14px}
+body.vYaz .panel>.statbar .stat b{font-size:1.45rem}
+body.vYaz .hint{font-size:.9rem;min-height:30px}
+body.vYaz .text{font-size:1.5rem;line-height:1.85;padding:26px 28px;border-radius:10px;
+  background:radial-gradient(ellipse 70% 120% at 50% 0%,var(--aspot),transparent 70%),var(--glass)}
+body.vYaz .text .cur{box-shadow:0 0 0 1px var(--a1),0 0 18px var(--aglow);background:rgba(255,255,255,.2)}
+body.vYaz .text .cur.err{box-shadow:0 0 0 1px var(--bad),0 0 16px rgba(255,122,138,.4)}
+body.vYaz .text .bad{color:var(--bad)}
+body.vYaz .btns button{padding:9px 16px;font-size:.88rem}
+.kb{padding:16px}
+.key{transition:background .1s,border-color .1s}
+.key.next{transform:translateY(-1px)}
+.vYaz .yazAlan{margin:10px 0 14px}
+@media (max-width:640px){
+  body.vYaz .panel{padding:14px}
+  body.vYaz .panel>.statbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  body.vYaz .panel>.statbar .stat{min-width:0;padding:8px 8px}
+  body.vYaz .panel>.statbar .stat b{font-size:1rem}
+  body.vYaz .panel>.statbar .stat span{font-size:.62rem;line-height:1.2}
+  body.vYaz .text{font-size:1.2rem;padding:16px}
+}
+
+/* ---------- Sonuç penceresi ---------- */
+.modal .box h2{font-size:1.3rem;letter-spacing:-.03em;text-align:center;margin-bottom:6px}
+.modal .res{gap:10px}
+.modal .res div{padding:16px 12px;text-align:left}
+.modal .res b{font:500 1.9rem/1.1 var(--mono);letter-spacing:-.04em;margin-bottom:3px;
+  background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.modal .res div:nth-child(n+2) b{background:none;color:var(--text)}
+.modal .res div:nth-child(1){border-color:rgba(130,150,255,.35)}
+.modal .box svg path[fill="none"],.box svg path[stroke]{stroke:url(#vhG)}
+.modal .box{max-height:92vh;overflow:auto}
+@media (max-width:640px){.modal .res b{font-size:1.35rem}.modal .res div{padding:12px 8px}}
+
+/* ---------- Profil / Analiz ---------- */
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:10px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td,table tr:hover td{background:var(--glass2)}
+td:nth-child(2),td:nth-child(3){font-family:var(--mono)}
+.vhProf{display:block;margin:2px 0 18px}
+.vhProf .vhSp{height:72px}
+.vhProf small{display:block;color:var(--muted);font:400 .74rem var(--mono);margin-bottom:6px}
+.panel svg:not(.vhSp):not([aria-hidden]){max-width:100%}
+
+@media (prefers-reduced-motion:reduce){.key{transition:none}}
