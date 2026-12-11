@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site yeni adrese taşındı</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://klavye-ogren.vercel.app/">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#ededed;font:16px/1.6 system-ui,sans-serif;text-align:center;padding:24px}main{max-width:460px}a{color:#7aa7ff}h1{font-size:22px;margin:0 0 12px}p{color:#a1a1a1;margin:8px 0}</style></head>
+<body><main><h1>Site yeni adrese taşındı</h1>
+<p>Yeni adres: <a id="y" href="https://klavye-ogren.vercel.app/">klavye-ogren.vercel.app</a></p>
+<p>İlerlemen Google Drive'da duruyor. Yeni adreste <b>Drive'a bağlan</b> dersen kaldığın yerden devam edersin.</p>
+<p>5 saniye içinde yönlendiriliyorsun…</p></main>
+<script>
+(function(){
+  var yol=location.pathname.replace(/^\/klavye-ogren\/?/,"");
+  var hedef="https://klavye-ogren.vercel.app/"+yol+location.search+location.hash;
+  document.getElementById("y").href=hedef;
+  setTimeout(function(){location.replace(hedef)},5000);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="5;url=https://klavye-ogren.vercel.app/"></noscript>
+</body></html>
