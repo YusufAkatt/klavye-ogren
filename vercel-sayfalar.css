@@ -1,0 +1,72 @@
+/* Vercel tarzı sayfa katmanı (vercel.css'ten SONRA yüklenir): Dersler, Sınav, Oyunlar, Ayarlar, Günlük hayat.
+   Yalnız transform/opacity geçişleri; blur yok; sürekli animasyon yok. */
+.vsRz{display:inline-block;font:500 .72rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:3px 9px;border:1px solid var(--border);border-radius:99px;margin-bottom:12px;
+  background:linear-gradient(90deg,transparent,var(--aspot),transparent)}
+.vsBas h1{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:600;letter-spacing:-.04em;line-height:1.08;margin:0 0 8px}
+.vsBas{padding:30px 28px}
+
+/* ---- Dersler ---- */
+.vsKurs{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:12px;padding:28px 28px 24px;margin-bottom:16px;background:var(--glass)}
+.vsKurs::before{content:"";position:absolute;right:-120px;top:-160px;width:420px;height:320px;background:radial-gradient(ellipse,var(--aglow),transparent 70%);pointer-events:none}
+.vsKurs>*{position:relative}
+.vsKb{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.vsKurs h1{font-size:clamp(1.9rem,4.4vw,2.8rem);font-weight:600;letter-spacing:-.045em;line-height:1.05;margin:0 0 8px}
+.vsKurs p{margin:0;max-width:420px}
+.vsKs{text-align:right;font:400 .85rem var(--mono);color:var(--muted)}
+.vsKs b{display:block;font:500 3rem/1 var(--mono);letter-spacing:-.05em;color:var(--text)}
+.vsKurs .vhBar{margin:18px 0 18px;height:4px}
+.vsDevam{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 22px;text-align:left}
+.vsDevam>span:first-child{font-weight:600}
+.vsDa{font-weight:400;font-size:.82rem;opacity:.7}
+.vsKural{padding:0!important;overflow:hidden}
+.vsKural h2{margin:0;padding:15px 22px;font-size:.95rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.vsKural h2::after{content:"+";font:400 1.2rem var(--mono);color:var(--muted);transition:transform .2s}
+.vsKural p{margin:0;padding:0 22px;max-height:0;overflow:hidden;opacity:0;transition:max-height .35s var(--ease),opacity .25s,padding .3s}
+.vsKural.acik p{max-height:200px;opacity:1;padding:0 22px 18px}
+.vsKural.acik h2::after{transform:rotate(45deg)}
+.sec{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec small{flex:1;min-width:140px}
+.vsSay{font:500 .78rem var(--mono);color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:2px 9px}
+.vsMini{height:2px;margin:0 2px 12px}
+.row .st{font-family:var(--mono);font-size:.78rem}
+.row.ok .st{color:var(--ok)}
+.row:not(.locked):hover .no{border-color:var(--a1);color:var(--text)}
+.row.locked{opacity:.5}
+@media (max-width:640px){.vsKurs{padding:22px 18px}.vsKs{text-align:left}.vsKs b{font-size:2.3rem}.row{padding:12px}}
+
+/* ---- Oyunlar ---- */
+.vsOyun{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.vsOyun .row{flex-direction:column;align-items:stretch;gap:14px;padding:20px;cursor:pointer}
+.vsOi{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--glass2);color:var(--text);transition:transform .3s var(--ease),border-color .2s,color .2s}
+.vsOi svg{width:22px;height:22px}
+.vsOyun .row:hover .vsOi{transform:translateY(-3px) rotate(-6deg);border-color:var(--a1);color:var(--accent)}
+.vsOt b{font-size:1.05rem;font-weight:600;letter-spacing:-.02em;display:block;margin-bottom:4px}
+.vsOt p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.5}
+.vsOa{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:12px;border-top:1px solid var(--border);font-size:.82rem}
+.vsRk{font-family:var(--mono);color:var(--muted)}.vsRk b{color:var(--text);font-weight:500}
+.vsGo{color:var(--muted);transition:transform .25s var(--ease),color .2s}
+.vsOyun .row:hover .vsGo{transform:translateX(4px);color:var(--text)}
+
+/* ---- Sınav sayfaları ---- */
+body[data-vs="test"] .seg,body[data-vs="zabit"] .seg{background:var(--glass2);border:1px solid var(--border);border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+body[data-vs="test"] .seg button,body[data-vs="zabit"] .seg button{border-color:transparent;padding:7px 14px}
+body[data-vs="test"] .seg button:hover,body[data-vs="zabit"] .seg button:hover{background:var(--glass2)}
+.vsProva{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.vsProva .row{padding:18px}
+.vsProva .row .no{width:38px;height:38px}
+body[data-vs="test"] .vsBas>.btns button.primary,body[data-vs="test"] .vsBas .btns button.primary{padding:12px 36px}
+
+/* ---- Ayarlar: anahtar düğmeler ---- */
+.vsAra{width:100%;margin:6px 0 10px;padding:11px 14px;border:1px solid var(--border);border-radius:6px;background:var(--glass);color:var(--text);font:inherit;transition:border-color .2s}
+.vsAra:focus{outline:none;border-color:var(--a1);box-shadow:0 0 0 1px var(--a1)}
+body[data-vs="ayarlar"] input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:38px;height:22px;border-radius:99px;border:1px solid var(--border2);background:var(--glass2);position:relative;cursor:pointer;transition:background .2s,border-color .2s;accent-color:auto}
+body[data-vs="ayarlar"] input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:transform .22s var(--ease),background .2s}
+body[data-vs="ayarlar"] input[type=checkbox]:checked{background:linear-gradient(90deg,var(--a1),var(--a2));border-color:transparent}
+body[data-vs="ayarlar"] input[type=checkbox]:checked::after{transform:translateX(16px);background:#fff}
+body[data-vs="ayarlar"] .form label{transition:background .15s}
+body[data-vs="ayarlar"] .form label:hover{background:var(--glass2)}
+
+/* ---- Günlük hayat ---- */
+body[data-vs="gunlukHayat"] .panel{padding:26px}
+
+@media (prefers-reduced-motion:reduce){.vsKural p,.vsOi,.vsGo,body[data-vs="ayarlar"] input[type=checkbox]::after{transition:none}.vsOyun .row:hover .vsOi{transform:none}}
