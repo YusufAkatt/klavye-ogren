@@ -1,0 +1,42 @@
+# Sürüm bilgisi: main'e her gönderimde surum.json + surum-bilgi.js (kısa sha + tarih) yazar
+# ve index.html içindeki surum-bilgi.js?v=... eklerini günceller. Elle numara artırmaya gerek yok.
+# Döngü olmasın diye: bot'un kendi commit'i (GITHUB_TOKEN) iş akışı tetiklemez; ayrıca bu dosyalar paths-ignore'da.
+name: Sürüm bilgisi
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "surum.json"
+      - "surum-bilgi.js"
+      - "kelimeler/p/**"
+      - "kelimeler/bilgi.js"
+      - "gunluk-yazim/**"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: surum
+  cancel-in-progress: false
+jobs:
+  surum:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yaz ve gönder
+        run: |
+          git config user.name "surum-botu"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            sha=$(git rev-parse --short=7 HEAD)
+            zaman=$(git log -1 --format=%cI HEAD | xargs -I{} date -u -d {} +%Y-%m-%dT%H:%M:%SZ)
+            printf '{"s":"%s","t":"%s"}\n' "$sha" "$zaman" > surum.json
+            printf 'window.SURUM={s:"%s",t:"%s"};\n' "$sha" "$zaman" > surum-bilgi.js
+            sed -i -E "s#surum-bilgi\.js\?v=[A-Za-z0-9]*#surum-bilgi.js?v=$sha#" index.html
+            git add surum.json surum-bilgi.js index.html
+            git diff --cached --quiet && exit 0
+            git commit -qm "Sürüm $sha (otomatik)"
+            git push origin HEAD:main && exit 0
+            sleep $((i*5))
+          done
+          exit 1

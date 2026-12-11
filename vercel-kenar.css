@@ -1,0 +1,61 @@
+/* Sağ-sol kenar süsleri, imleci izleyen ışık ve yan paneller (vercel-kenar.js ile).
+   Performans: backdrop-filter yok; ışık yalnız transform/opacity; yan süsler statik; boşta animasyon yok. */
+.vkKat{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+/* Kenar ışımaları (statik) */
+.vkKat::before,.vkKat::after{content:"";position:absolute;top:0;bottom:0;width:calc((100vw - 1040px)/2);min-width:0}
+.vkKat::before{left:0;background:
+  radial-gradient(ellipse 70% 45% at 0% 28%,rgba(59,130,246,.16),transparent 70%),
+  radial-gradient(ellipse 60% 40% at 0% 82%,rgba(139,92,246,.12),transparent 70%)}
+.vkKat::after{right:0;background:
+  radial-gradient(ellipse 70% 45% at 100% 22%,rgba(139,92,246,.16),transparent 70%),
+  radial-gradient(ellipse 60% 40% at 100% 76%,rgba(59,130,246,.12),transparent 70%)}
+/* İnce ızgara: yalnız kenarlarda, içe doğru solar */
+.vkIz{position:absolute;top:0;bottom:0;width:calc((100vw - 1040px)/2);
+  background-image:linear-gradient(to right,rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:64px 64px}
+.vkIz.s{left:0;-webkit-mask-image:linear-gradient(to right,#000,transparent 92%);mask-image:linear-gradient(to right,#000,transparent 92%)}
+.vkIz.g{right:0;-webkit-mask-image:linear-gradient(to left,#000,transparent 92%);mask-image:linear-gradient(to left,#000,transparent 92%)}
+/* Parıltılı dikey çizgiler (içerik kenarında) */
+.vkCz{position:absolute;top:0;bottom:0;width:1px;
+  background:linear-gradient(to bottom,transparent,rgba(120,140,255,.34) 25%,rgba(139,92,246,.3) 60%,transparent)}
+.vkCz.s{left:calc(50% - 520px - 26px)}
+.vkCz.g{left:calc(50% + 520px + 26px)}
+/* İmleci izleyen ışık */
+.vkIsik{position:absolute;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;
+  background:radial-gradient(circle,var(--aspot) 0%,transparent 68%);opacity:0;transition:opacity .4s;will-change:transform,opacity}
+.vkIsik.ac{opacity:1}
+body.vYaz .vkIsik.ac{opacity:.35}
+body.vYaz .vkKat::before,body.vYaz .vkKat::after,body.vYaz .vkIz{opacity:.5}
+html[data-tema="acik"] .vkIz{background-image:linear-gradient(to right,rgba(0,0,0,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.05) 1px,transparent 1px)}
+html[data-tema="acik"] .vkKat::before,html[data-tema="acik"] .vkKat::after{opacity:.55}
+@media (max-width:1100px){.vkKat::before,.vkKat::after,.vkIz,.vkCz{display:none}}
+@media (hover:none){.vkIsik{display:none}}
+
+/* Yan paneller (≥1280px; yazma ekranında gizli) */
+.vkYan{position:fixed;top:92px;z-index:1;display:none;flex-direction:column;gap:12px;
+  width:min(236px,calc((100vw - 1040px)/2 - 44px))}
+.vkYan.s{left:20px}
+.vkYan.g{right:20px}
+@media (min-width:1280px){.vkYan{display:flex}}
+body.vYaz .vkYan{display:none}
+.vkK{background:var(--glass);border:1px solid var(--border);border-radius:8px;padding:14px;position:relative;overflow:hidden;
+  opacity:0;transform:translateY(8px);animation:vkGir .6s var(--ease) forwards}
+.vkYan .vkK:nth-child(2){animation-delay:.08s}.vkYan .vkK:nth-child(3){animation-delay:.16s}
+@keyframes vkGir{to{opacity:1;transform:none}}
+.vkK h4{margin:0 0 10px;font-size:.72rem;font-weight:500;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.vkHal{position:relative;width:76px;height:76px;margin:0 auto}
+.vkHal svg{width:100%;height:100%;transform:rotate(-90deg)}
+.vkHal b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.15rem;font-family:var(--mono);font-weight:500}
+.vkHal small{font-size:.62rem;color:var(--muted);font-family:inherit}
+.vkS{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:10px;font-size:.8rem;color:var(--muted)}
+.vkS b{color:var(--text);font-family:var(--mono);font-weight:500;font-size:1.05rem}
+.vkK .vhSp{display:block;width:100%;height:46px;margin-top:2px}
+.vkK .vhSp path{fill:none;stroke:url(#vhG);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.vkK .vhSp path.ar{fill:url(#vhA);stroke:none}
+.vkIp{font-size:.82rem;line-height:1.5;color:var(--text)}
+.vkIp small{display:block;margin-top:6px;color:var(--muted);font-size:.74rem}
+.vkBt{display:block;width:100%;margin-top:10px;padding:8px 10px;border-radius:6px;border:1px solid var(--border);background:var(--glass2);color:var(--text);font:inherit;font-size:.78rem;text-align:left;cursor:pointer;transition:border-color .2s}
+.vkBt:hover{border-color:var(--border2)}
+/* Dar yan boşlukta (1280-1520) yalnız sayılar */
+@media (max-width:1520px){.vkYan.g{display:none}.vkIp,.vkBt,.vkK .vhSp,.vkHide{display:none}.vkK{padding:12px 10px}.vkS{flex-direction:column;gap:0;align-items:flex-start}.vkHal{width:62px;height:62px}}
+@media (prefers-reduced-motion:reduce){.vkK{animation:none;opacity:1;transform:none}.vkIsik{display:none}}

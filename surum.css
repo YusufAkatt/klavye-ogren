@@ -1,0 +1,14 @@
+/* Sürüm göstergesi ve "yeni sürüm" bildirimi (vercel.css tokenları) */
+.svPanel .svSatir{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:4px 0 10px}
+.svPanel code{font-family:var(--mono);background:var(--glass2);border:1px solid var(--border);border-radius:6px;padding:2px 8px}
+.svPanel .svDurum{font-size:.88rem;color:var(--muted);margin:6px 0 0}
+.svPanel .svDurum.yeni{color:var(--ok)}
+.svAlt{display:block;margin-top:6px;font-size:.72rem;color:var(--muted);font-family:var(--mono)}
+.svBildirim{position:fixed;top:64px;left:50%;z-index:60;display:flex;align-items:center;gap:12px;
+  padding:9px 12px 9px 16px;background:var(--glass);border:1px solid var(--border2);border-radius:8px;
+  color:var(--text);font-size:.88rem;box-shadow:0 0 28px var(--aglow);
+  transform:translate(-50%,-14px);opacity:0;pointer-events:none;transition:transform .25s var(--ease),opacity .25s var(--ease)}
+.svBildirim.ac{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.svBildirim button{padding:5px 12px;border-color:var(--a1);font-size:.85rem}
+.svBildirim .svK{border:0;padding:4px 8px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.svBildirim{transition:none}}
