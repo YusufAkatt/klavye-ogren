@@ -202,7 +202,7 @@ function yazBaslat(o) {
   if (o.duzelt) o = Object.assign({}, o, { engelle: false, hatasiz: false });
   S = Object.assign({ pos: 0, durum: [], dogru: 0, yanlis: 0, bas: null, tm: null, err: false, tusIst: {}, seri: [], sonOrnek: 0, yanlisTus: null, karisik: {} }, o);
   const kb = o.klavye;
-  app.innerHTML = '<section class="panel glass">' + (o.etiket ? '<div class="muted" style="text-align:center;margin-bottom:6px">' + o.etiket + "</div>" : "") +
+  window._sonSayfa = null; window.scrollTo(0, 0); app.innerHTML = '<section class="panel glass">' + (o.etiket ? '<div class="muted" style="text-align:center;margin-bottom:6px">' + o.etiket + "</div>" : "") +
     '<div class="statbar"><div class="stat"><b id="sWpm">0</b><span>' + (o.mod === "sinav" ? "Net hız (k/dk)" : "Kelime / dakika") + '</span></div>' +
     '<div class="stat"><b id="sAcc">100%</b><span>Doğruluk</span></div>' +
     '<div class="stat"><b id="sTime">' + (o.sure ? sureStr(o.sure) : "0:00") + '</b><span>' + (o.sure ? "Kalan süre" : "Süre") + '</span></div>' +
@@ -665,7 +665,7 @@ function zabitBaslat(i) {
   const m = P.metinler.map(x => Z.metinler[x]).join(" ");
   yazDurdur();
   ZS = { metin: m, kelimeler: m.split(" "), typed: "", bas: null, sure, i, baslik: P.baslik, tm: null };
-  app.innerHTML = '<section class="panel glass"><div class="statbar"><div class="stat"><b id="zKalan">' + sureStr(sure) + '</b><span>Kalan süre</span></div>' +
+  window._sonSayfa = null; window.scrollTo(0, 0); app.innerHTML = '<section class="panel glass"><div class="statbar"><div class="stat"><b id="zKalan">' + sureStr(sure) + '</b><span>Kalan süre</span></div>' +
     '<div class="stat"><b id="zKel">0</b><span>Yazılan kelime</span></div><div class="stat"><b id="zTop">' + ZS.kelimeler.length + '</b><span>Metindeki kelime</span></div></div>' +
     '<p class="muted" style="text-align:center">Aşağıdaki metni olduğu gibi yaz (küçük harf, noktalama yok). Yazmaya başlayınca süre işler.</p>' +
     '<div class="text" id="zRef"></div><div class="text" id="zYaz" style="min-height:90px;color:var(--text)"></div>' +
