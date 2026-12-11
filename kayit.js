@@ -173,7 +173,7 @@ window.KY = (function () {
     const hatali = an.yanlis.map((w, i) => [w, i]).filter(([w]) => w > 0);
     const liste = takil.slice(0, 6).map(([b, i]) => "<li><b>" + kelimeAt(k.metin, i) + "</b> <span class=\"muted\">· “" + (k.metin[i] === " " ? "boşluk" : k.metin[i]) + "” öncesi " + (b / 1000).toFixed(1) + " sn</span></li>").join("");
     const t = k.ev[k.ev.length - 1][0];
-    app.innerHTML = '<section class="panel glass"><h1>Tekrar izleme</h1><p class="muted">Son denemen tuş tuş yeniden oynatılır. <span class="kyDurOrn">Turuncu altı çizili</span> harflerde takıldın (ortalamanın çok üstünde bekledin), <span class="kyHataOrn">kırmızı</span> harflerde yanlış tuşa bastın.</p>' +
+    window._sonSayfa = null; window.scrollTo(0, 0); app.innerHTML = '<section class="panel glass"><h1>Tekrar izleme</h1><p class="muted">Son denemen tuş tuş yeniden oynatılır. <span class="kyDurOrn">Turuncu altı çizili</span> harflerde takıldın (ortalamanın çok üstünde bekledin), <span class="kyHataOrn">kırmızı</span> harflerde yanlış tuşa bastın.</p>' +
       '<div class="statbar"><div class="stat"><b>' + k.wpm + '</b><span>k/dk</span></div><div class="stat"><b>%' + k.acc + '</b><span>doğruluk</span></div><div class="stat"><b>' + takil.length + '</b><span>takılma</span></div><div class="stat"><b>' + hatali.length + "</b><span>hatalı harf</span></div></div>" +
       '<div class="text" id="kyText"></div>' +
       '<div class="kyOyn"><button class="primary" id="kyOyn" onclick="KY.oynat()">▶ Oynat</button>' +

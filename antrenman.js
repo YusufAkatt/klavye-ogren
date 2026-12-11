@@ -60,7 +60,7 @@ window.AN = (function () {
   function dinlen() {
     let kalan = P.dinlen;
     const son = PT.sonuc[PT.sonuc.length - 1];
-    app.innerHTML = '<section class="panel glass anDin"><h1>Dinlen</h1><p class="muted">Tur ' + PT.i + ": <b>" + son.wpm + " k/dk</b>, %" + son.acc + " doğruluk. Elleri gevşet, omuzları indir.</p>" +
+    window._sonSayfa = null; window.scrollTo(0, 0); app.innerHTML = '<section class="panel glass anDin"><h1>Dinlen</h1><p class="muted">Tur ' + PT.i + ": <b>" + son.wpm + " k/dk</b>, %" + son.acc + " doğruluk. Elleri gevşet, omuzları indir.</p>" +
       '<div class="anSay" id="anSay">' + kalan + '</div><p class="muted">Sıradaki sprint: tur ' + (PT.i + 1) + " / " + P.tur + "</p>" +
       '<div class="btns"><button class="primary" id="anHemen" onclick="AN.atla()">Hemen başla (Enter)</button><button onclick="AN.iptal()">Bitir</button></div></section>';
     PT.tm = setInterval(() => {

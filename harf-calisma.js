@@ -145,5 +145,5 @@
     const ilk = app.querySelector("section.panel");
     if (ilk && aktif === "pratik") ilk.insertAdjacentHTML("afterend", panel());
   };
-  window.addEventListener("harfdizin", () => { if (aktif === "pratik" && document.getElementById("harfCalisma") && !S) pratik(); });
+  window.addEventListener("harfdizin", () => { if (aktif === "pratik" && document.getElementById("harfCalisma") && !S && !document.getElementById("text") && !document.getElementById("zYaz")) pratik(); });
 })();
