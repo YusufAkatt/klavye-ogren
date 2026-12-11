@@ -1,0 +1,2 @@
+/* Rehber kartlarında imleçle parlayan ışık (yalnız CSS değişkeni, rAF ile sınırlı). */
+(function(){var s=null,b=false;document.addEventListener("pointermove",function(e){if(e.pointerType==="touch")return;var t=e.target.closest&&e.target.closest(".card");if(!t)return;s={t:t,x:e.clientX,y:e.clientY};if(b)return;b=true;requestAnimationFrame(function(){b=false;var r=s.t.getBoundingClientRect();s.t.style.setProperty("--mx",s.x-r.left+"px");s.t.style.setProperty("--my",s.y-r.top+"px")})},{passive:true})})();
