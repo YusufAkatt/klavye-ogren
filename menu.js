@@ -55,7 +55,7 @@ function nav() {
   const klon = yapi.map((g, i) => g.k ? mnOge(g, i, 1) : '<div class="mnGrup">' + mnOge(g, i, 1) + "</div>").join("");
   el.innerHTML =
     '<div class="logo mnLogo" onclick="mnGit(\'home\')"><span class="mnMark">' +
-      '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg></span>' +
+      '<img src="favicon.svg" alt="" width="30" height="30" decoding="async"></span>' +
       "<b>10 Parmak</b><span>Klavye Öğren</span></div>" +
     '<div class="mnOrta" id="mnOrta">' + ust + mnLensHTML("mnLens", klon) + "</div>" +
     '<div class="mnSayfa">' + mnAd(aktif) + "</div>" +
