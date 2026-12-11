@@ -54,11 +54,16 @@ window.KY = (function () {
     if (S.anahtar) return S.anahtar;
     return null;
   }
+  /* rekor yarışı açık mı: pratikte ayar "rekorYaris" (varsayılan kapalı), hız testinde "hayalet" (varsayılan açık) */
+  function yarisAcik(anahtar) {
+    if (!anahtar) return false;
+    return anahtar.indexOf("pr|") === 0 ? ayar().rekorYaris === true : ayar().hayalet !== false;
+  }
   function basla(S) {
     durdur();
     const anahtar = anahtarBul(S), r = anahtar && save.rekor && save.rekor[anahtar];
     const hedef = S.hedefHiz || (S.mod !== "ders" && S.mod !== "seviye" ? +ayar().hedefImlec || 0 : 0);
-    A = { anahtar, ev: [], hayalet: r && ayar().hayalet !== false ? toplamli(coz(r.d)) : null, rekorW: r ? r.w : 0, raf: 0, sonGp: -1, sonHp: -1,
+    A = { anahtar, ev: [], hayalet: r && yarisAcik(anahtar) ? toplamli(coz(r.d)) : null, rekorW: r ? r.w : 0, raf: 0, sonGp: -1, sonHp: -1,
       hedefMs: hedef > 0 ? 60000 / (hedef * 5) : 0, hedef };
     /* yazma ekranına metronom çubuğu ve rekor satırı ekle */
     const tx = document.getElementById("text");
@@ -66,7 +71,7 @@ window.KY = (function () {
       const bar = document.createElement("div"); bar.className = "kyBar";
       bar.innerHTML = '<div id="kyMet" class="kyMet">' + metCubuk() + "</div>" +
         (A.hedef ? '<div id="kyHed" class="kyRek"><span class="kyPaceOrn">Mavi çizgi</span> ' + A.hedef + ' k/dk hedef hızında ilerler</div>' : "") +
-        (A.hayalet ? '<div id="kyRek" class="kyRek">Rekorun ' + A.rekorW + ' k/dk · ilk tuşla hayalet imleç yola çıkar</div>' : anahtar ? '<div class="kyRek muted">Bu alıştırmada ilk rekorun bu deneme olacak</div>' : "");
+        (A.hayalet ? '<div id="kyRek" class="kyRek">Rekorun ' + A.rekorW + ' k/dk · ilk tuşla hayalet imleç yola çıkar</div>' : anahtar && yarisAcik(anahtar) ? '<div class="kyRek muted">Bu alıştırmada ilk rekorun bu deneme olacak</div>' : "");
       tx.parentNode.insertBefore(bar, tx);
     }
     if (ayar().metronom) metCal();
@@ -120,12 +125,12 @@ window.KY = (function () {
       /* doğru ilerleyişlerin zamanları: konum k'ye ilk ulaşılan an */
       const anlar = []; ev.forEach(([t, , ok, p]) => { if ((ok || !S.engelle) && anlar.length === p) anlar.push(t); });
       const rek = save.rekor || (save.rekor = {}), eski = rek[A.anahtar];
-      const yeni = !eski || s.wpm > eski.w;
+      const yeni = !eski || s.wpm > eski.w, yr = yarisAcik(A.anahtar);
       if (yeni && s.acc >= 80) {
         const d = anlar.slice(0, HARF_SINIR).map((t, i) => t - (i ? anlar[i - 1] : 0));
         rek[A.anahtar] = { w: s.wpm, a: s.acc, t: Date.now(), d: kod(d) };
         const ks = Object.keys(rek).sort((a, b) => rek[b].t - rek[a].t); ks.slice(REKOR_SINIR).forEach(k => delete rek[k]);
-        sonMesaj = eski ? "Yeni rekor: " + s.wpm + " k/dk (önceki " + eski.w + "). Sonraki denemede bu hıza karşı yarışacaksın." : "İlk rekorun kaydedildi: " + s.wpm + " k/dk. Sonraki denemede hayalet imleçle bu hıza karşı yarışacaksın.";
+        sonMesaj = eski ? "Yeni rekor: " + s.wpm + " k/dk (önceki " + eski.w + ")." + (yr ? " Sonraki denemede bu hıza karşı yarışacaksın." : "") : "İlk rekorun kaydedildi: " + s.wpm + " k/dk." + (yr ? " Sonraki denemede hayalet imleçle bu hıza karşı yarışacaksın." : "");
       } else if (yeni) sonMesaj = "Hız rekor seviyesinde ama doğruluk %80'in altında kaldı, rekor sayılmadı.";
       else sonMesaj = "Rekorun " + eski.w + " k/dk, bu deneme " + s.wpm + " k/dk.";
     }
@@ -245,7 +250,9 @@ window.KY = (function () {
   /* ---------- Ayarlar ve pratik sayfası için satırlar ---------- */
   function ayarHTML(yenile) {
     const a = ayar(), bpm = metBpm();
-    return "<label><span>Rekor yarışı<small>Pratik ve hız testinde en iyi denemen hayalet imleç olarak seninle yarışır</small></span>" +
+    return "<label><span>Pratikte rekor yarışı<small>Açıkken Pratik'te en iyi denemen turuncu hayalet imleç olarak seninle yarışır (varsayılan kapalı)</small></span>" +
+      '<input type="checkbox" ' + (a.rekorYaris === true ? "checked" : "") + " onchange=\"ayarYaz('rekorYaris',this.checked)\"></label>" +
+      "<label><span>Hız testinde rekor yarışı<small>Hız testinde en iyi denemen hayalet imleç olarak seninle yarışır</small></span>" +
       '<input type="checkbox" ' + (a.hayalet !== false ? "checked" : "") + " onchange=\"ayarYaz('hayalet',this.checked)\"></label>" +
       "<label><span>Hedef hız imleci<small>Pratik ve testte seçtiğin hızda ilerleyen mavi çizgi</small></span><select onchange=\"ayarYaz('hedefImlec',+this.value)\">" +
       [0, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80].map(v => '<option value="' + v + '"' + ((+a.hedefImlec || 0) === v ? " selected" : "") + ">" + (v ? v + " k/dk" : "Kapalı") + "</option>").join("") + "</select></label>" +
@@ -258,7 +265,7 @@ window.KY = (function () {
   function rekorlarHTML() {
     const r = save.rekor || {}, ks = Object.keys(r).sort((a, b) => r[b].w - r[a].w);
     if (!ks.length) return "";
-    return '<section class="panel glass"><h2>Rekorlarım</h2><p class="muted">Her alıştırma türünün en iyi denemesi. Aynı türü yeniden açınca hayalet imleç bu hızla ilerler.</p>' +
+    return '<section class="panel glass"><h2>Rekorlarım</h2><p class="muted">Her alıştırma türünün en iyi denemesi. ' + (ayar().rekorYaris === true ? "Aynı türü yeniden açınca hayalet imleç bu hızla ilerler." : "Rekor yarışını Ayarlar'dan açabilirsin.") + '</p>' +
       ks.map(k => '<div class="row"><div class="t">' + adGoster(k) + "<small>%" + r[k].a + " doğruluk · " + new Date(r[k].t).toLocaleDateString("tr") + '</small></div><div class="st"><b>' + r[k].w + " k/dk</b></div></div>").join("") + "</section>";
   }
   function adGoster(k) {
