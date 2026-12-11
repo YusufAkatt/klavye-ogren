@@ -109,6 +109,7 @@
       h1.setAttribute("aria-label", h1.textContent);
       h1.innerHTML = kel.map(function (w, i) { return '<span class="vhW" style="--w:' + i + '" aria-hidden="true">' + esc(w) + "</span>"; }).join(" ");
     }
+    var lg = document.createElement("img"); lg.src = "favicon.svg"; lg.alt = ""; lg.className = "vhLogo"; lg.width = 56; lg.height = 56; el.insertBefore(lg, el.firstChild);
     var kutu = document.createElement("div");
     kutu.className = "vhY"; kutu.tabIndex = 0; kutu.setAttribute("role", "textbox"); kutu.setAttribute("aria-label", "Deneme yazma kutusu: tıkla ve yazmaya başla");
     kutu.innerHTML = '<div class="vhYb"><span>Dene</span><span>canlı</span></div><div class="vhYt"></div>' +

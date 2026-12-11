@@ -225,3 +225,11 @@ body.vYaz .text{box-shadow:0 0 0 1px rgba(255,255,255,.02),0 20px 60px -30px var
 }
 .hero h1 .vhW{background:linear-gradient(180deg,#fff 30%,#8f8f8f);-webkit-background-clip:text;background-clip:text;color:transparent}
 html[data-tema="acik"] .hero h1 .vhW{background:linear-gradient(180deg,#000 30%,#666);-webkit-background-clip:text;background-clip:text}
+
+/* Logo */
+.mn .mnMark{background:none!important;border-radius:8px;overflow:hidden;width:30px;height:30px}
+.mn .mnMark img{display:block;width:100%;height:100%;transition:transform .25s var(--ease)}
+.mn .mnLogo:hover .mnMark img{transform:translateY(-1px) scale(1.06)}
+.vhLogo{display:block;width:56px;height:56px;border-radius:14px;margin-bottom:18px;box-shadow:0 0 40px -6px var(--aglow);transition:transform .3s var(--ease)}
+.vhLogo:hover{transform:translateY(-2px) rotate(-3deg)}
+@media(prefers-reduced-motion:reduce){.vhLogo,.mn .mnMark img{transition:none}}
