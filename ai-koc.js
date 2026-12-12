@@ -4,15 +4,15 @@
    Dışa açılan: window.KOC {kartHTML, ozet}, aiMetinBaslat(), aiTekrar(), koca Sor (kocaSor), aiAyarKaydet. */
 (function () {
   const LS_KEY = "onparmak_aikey", LS_MODEL = "onparmak_aimodel", LS_METIN = "onparmak_aimetin", LS_LISTE = "onparmak_aimodeller";
-  const VARSAYILAN_MODEL = "gemini-2.5-flash-lite";
-  const ONERILEN = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
+  const VARSAYILAN_MODEL = "gemini-flash-lite-latest";
+  const ONERILEN = ["gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
   const ls = {
     al: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
     yaz: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
   };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const anahtar = () => ls.al(LS_KEY).trim();
-  const model = () => ls.al(LS_MODEL).trim() || VARSAYILAN_MODEL;
+  const model = () => ls.al(LS_MODEL).trim().replace(/^models\//, "").replace(/\s+/g, "") || VARSAYILAN_MODEL;
   const ort = a => a.length ? a.reduce((n, x) => n + x, 0) / a.length : 0;
   const GUN = 864e5;
 
@@ -141,12 +141,11 @@
 
   /* ================= 2) Gemini bağlantısı ================= */
   let sonCagri = 0;
-  async function gemini(istek) {
+  async function geminiTek(istek, m) {
     const key = anahtar();
     if (!key) throw new Error("Önce Ayarlar'dan Gemini anahtarını gir.");
     const bekle = 1500 - (Date.now() - sonCagri); if (bekle > 0) await new Promise(r => setTimeout(r, bekle));
     sonCagri = Date.now();
-    const m = model();
     /* Düşünmeyi kapat: 2.5 ailesi thinkingBudget:0, 3.x ailesi thinkingLevel:"minimal" ister; pro kapatılamaz. Hangisi kabul edilirse hatırlanır. */
     const dusunSecenek = /pro/i.test(m) ? [null] : /(^|-)(3|4|5)\.\d/.test(m) ? [{ thinkingLevel: "minimal" }, { thinkingBudget: 0 }, null] : [{ thinkingBudget: 0 }, { thinkingLevel: "minimal" }, null];
     const govde = tc => JSON.stringify({
@@ -171,7 +170,7 @@
     if (!r.ok) {
       let msg = ""; try { msg = (await r.json()).error.message || ""; } catch (e) {}
       if (r.status === 429) throw new Error("Ücretsiz kullanım sınırına ulaştın. Bir dakika bekleyip tekrar dene (ya da Ayarlar'dan daha hafif bir model seç).");
-      if (r.status === 404) throw new Error("\"" + m + "\" modeli bulunamadı. Ayarlar'dan başka bir model seç ya da modelleri listele.");
+      if (r.status === 404) throw Object.assign(new Error("\"" + m + "\" modeli bulunamadı. Ayarlar'dan başka bir model seç ya da modelleri listele."), { modelYok: true });
       if (r.status === 403 || (r.status === 400 && /api key/i.test(msg))) throw new Error("Anahtar geçersiz ya da bu özellik için yetkisiz. Ayarlar'dan anahtarı yeniden gir.");
       throw new Error("Gemini hatası (" + r.status + "). " + msg.slice(0, 160));
     }
@@ -180,6 +179,30 @@
     const t = p ? p.map(x => x.text || "").join("") : "";
     if (!t.trim()) throw new Error("Yapay zekâ boş yanıt verdi" + (j.promptFeedback && j.promptFeedback.blockReason ? " (içerik filtresi)" : "") + ". Tekrar dene.");
     return t;
+  }
+
+  /* Model bulunamazsa ListModels'ten çalışan en hızlı flash-lite/flash seçilir, kaydedilir ve istek tekrarlanır */
+  async function calisanModel(kotu) {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": anahtar() } });
+    if (!r.ok) return null;
+    const l = ((await r.json()).models || []).filter(x => (x.supportedGenerationMethods || []).includes("generateContent")).map(x => x.name.replace(/^models\//, "")).filter(n => /flash/i.test(n) && !/tts|live|image|audio|robotics|embed|preview|exp|thinking/i.test(n) && n !== kotu);
+    ls.yaz(LS_LISTE, JSON.stringify(l));
+    const sira = [/flash-lite-latest/, /2\.5-flash-lite$/, /flash-lite/, /flash-latest/, /2\.5-flash$/, /flash/];
+    for (const re of sira) { const b = l.find(n => re.test(n)); if (b) return b; }
+    return null;
+  }
+  async function gemini(istek) {
+    const m = model();
+    try { return await geminiTek(istek, m); }
+    catch (e) {
+      if (!e.modelYok) throw e;
+      let y = null; try { y = await calisanModel(m); } catch (_) {}
+      if (!y) throw e;
+      ls.yaz(LS_MODEL, y === VARSAYILAN_MODEL ? "" : y);
+      const t = await geminiTek(istek, y);
+      const el = document.getElementById("aiModel"); if (el) el.value = y;
+      return t;
+    }
   }
 
   /* ================= 3) Koça sor ================= */
@@ -313,7 +336,7 @@
       '<p class="muted" style="margin-top:0">İstersen kendi <b>ücretsiz</b> Google Gemini anahtarını girerek sınırsız anlamlı metin üretebilir ve kişisel koça soru sorabilirsin. Girmezsen site olduğu gibi çalışır, hiçbir şey eksilmez.</p>' +
       '<ol class="aiadim"><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresini aç ve Google hesabınla giriş yap.</li><li>"Create API key" (API anahtarı oluştur) düğmesine bas; kart bilgisi istenmez.</li><li>Çıkan anahtarı kopyalayıp aşağıya yapıştır ve "Kaydet ve dene"ye bas.</li></ol>' +
       '<div class="form"><label><span>Gemini API anahtarı<small>Yalnız bu tarayıcıda saklanır; Drive\'a ya da sunucuya gitmez</small></span><input type="password" id="aiKey" autocomplete="off" placeholder="AIza…" value="' + esc(anahtar()) + '" size="30"></label>' +
-      '<label><span>Model<small>Önerilen: gemini-2.5-flash-lite (en hızlı). 3.x/"flash" modeller daha yavaş olabilir</small></span><input type="text" id="aiModel" list="aiModeller" value="' + esc(model()) + '" size="26"><datalist id="aiModeller">' + liste.map(m => '<option value="' + esc(m) + '">').join("") + "</datalist></label></div>" +
+      '<label><span>Model<small>Önerilen: gemini-flash-lite-latest (en hızlı; bulunamazsa otomatik çalışan model seçilir). 3.x/"flash" modeller daha yavaş olabilir</small></span><input type="text" id="aiModel" list="aiModeller" value="' + esc(model()) + '" size="26"><datalist id="aiModeller">' + liste.map(m => '<option value="' + esc(m) + '">').join("") + "</datalist></label></div>" +
       '<p id="aiDurum" class="muted">' + (var_ ? "Anahtar kayıtlı." : "Anahtar girilmedi, AI özellikleri kapalı.") + '</p><div class="btns" style="justify-content:flex-start"><button class="primary" onclick="aiAnahtarKaydet()">Kaydet ve dene</button><button onclick="aiModelleriListele()">Modelleri listele</button>' + (var_ ? '<button onclick="aiAnahtarSil()">Anahtarı sil</button>' : "") + "</div>" +
       '<p class="muted" style="font-size:.8rem">Gizlilik: istekler doğrudan tarayıcından Google\'a gider. Yalnız yazdığın konu ve genel istatistiklerin (hız, doğruluk, zayıf tuşlar) gönderilir. Google, ücretsiz katmandaki istekleri ürünlerini geliştirmek için kullanabilir; bu yüzden kişisel bilgi yazma.</p></section>';
   }
