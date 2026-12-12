@@ -147,7 +147,7 @@
     const bekle = 1500 - (Date.now() - sonCagri); if (bekle > 0) await new Promise(r => setTimeout(r, bekle));
     sonCagri = Date.now();
     /* Düşünmeyi kapat: 2.5 ailesi thinkingBudget:0, 3.x ailesi thinkingLevel:"minimal" ister; pro kapatılamaz. Hangisi kabul edilirse hatırlanır. */
-    const dusunSecenek = /pro/i.test(m) ? [null] : /(^|-)(3|4|5)\.\d/.test(m) ? [{ thinkingLevel: "minimal" }, { thinkingBudget: 0 }, null] : [{ thinkingBudget: 0 }, { thinkingLevel: "minimal" }, null];
+    const dusunSecenek = /pro/i.test(m) ? [null] : /latest/i.test(m) ? [null, { thinkingBudget: 0 }, { thinkingLevel: "minimal" }] : /(^|-)(3|4|5)\.\d/.test(m) ? [{ thinkingLevel: "minimal" }, { thinkingBudget: 0 }, null] : [{ thinkingBudget: 0 }, { thinkingLevel: "minimal" }, null];
     const govde = tc => JSON.stringify({
       systemInstruction: { parts: [{ text: istek.sistem }] },
       contents: [{ role: "user", parts: [{ text: istek.kullanici }] }],
@@ -164,7 +164,7 @@
       for (const tc of dusunSecenek) {
         r = await git(tc);
         if (r.status !== 400) break;
-        const t = await r.clone().text(); if (!/thinking/i.test(t)) break;
+        const t = await r.clone().text(); if (/api key|API_KEY_INVALID/i.test(t)) break;
       }
     } catch (e) { throw new Error(e && e.name === "AbortError" ? "Yapay zekâ zamanında yanıt vermedi (30 sn). Ayarlar'dan daha hızlı bir model (gemini-2.5-flash-lite) seçip tekrar dene." : "Gemini'ye ulaşılamadı. İnternet bağlantını kontrol et."); }
     if (!r.ok) {
@@ -172,7 +172,7 @@
       if (r.status === 429) throw new Error("Ücretsiz kullanım sınırına ulaştın. Bir dakika bekleyip tekrar dene (ya da Ayarlar'dan daha hafif bir model seç).");
       if (r.status === 404) throw Object.assign(new Error("\"" + m + "\" modeli bulunamadı. Ayarlar'dan başka bir model seç ya da modelleri listele."), { modelYok: true });
       if (r.status === 403 || (r.status === 400 && /api key/i.test(msg))) throw new Error("Anahtar geçersiz ya da bu özellik için yetkisiz. Ayarlar'dan anahtarı yeniden gir.");
-      throw new Error("Gemini hatası (" + r.status + "). " + msg.slice(0, 160));
+      throw new Error("Gemini hatası (" + r.status + ", model: " + m + "). " + msg.slice(0, 300));
     }
     const j = await r.json();
     const p = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
