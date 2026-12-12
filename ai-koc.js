@@ -4,8 +4,8 @@
    Dışa açılan: window.KOC {kartHTML, ozet}, aiMetinBaslat(), aiTekrar(), koca Sor (kocaSor), aiAyarKaydet. */
 (function () {
   const LS_KEY = "onparmak_aikey", LS_MODEL = "onparmak_aimodel", LS_METIN = "onparmak_aimetin", LS_LISTE = "onparmak_aimodeller";
-  const VARSAYILAN_MODEL = "gemini-2.5-flash";
-  const ONERILEN = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
+  const VARSAYILAN_MODEL = "gemini-2.5-flash-lite";
+  const ONERILEN = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
   const ls = {
     al: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
     yaz: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
@@ -144,19 +144,30 @@
   async function gemini(istek) {
     const key = anahtar();
     if (!key) throw new Error("Önce Ayarlar'dan Gemini anahtarını gir.");
-    const bekle = 3500 - (Date.now() - sonCagri); if (bekle > 0) await new Promise(r => setTimeout(r, bekle));
+    const bekle = 1500 - (Date.now() - sonCagri); if (bekle > 0) await new Promise(r => setTimeout(r, bekle));
     sonCagri = Date.now();
     const m = model();
-    const govde = (dusunme) => JSON.stringify({
+    /* Düşünmeyi kapat: 2.5 ailesi thinkingBudget:0, 3.x ailesi thinkingLevel:"minimal" ister; pro kapatılamaz. Hangisi kabul edilirse hatırlanır. */
+    const dusunSecenek = /pro/i.test(m) ? [null] : /(^|-)(3|4|5)\.\d/.test(m) ? [{ thinkingLevel: "minimal" }, { thinkingBudget: 0 }, null] : [{ thinkingBudget: 0 }, { thinkingLevel: "minimal" }, null];
+    const govde = tc => JSON.stringify({
       systemInstruction: { parts: [{ text: istek.sistem }] },
       contents: [{ role: "user", parts: [{ text: istek.kullanici }] }],
-      generationConfig: Object.assign({ temperature: istek.sicaklik == null ? 0.8 : istek.sicaklik, maxOutputTokens: istek.maks || 2048 }, dusunme ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+      generationConfig: Object.assign({ temperature: istek.sicaklik == null ? 0.8 : istek.sicaklik, maxOutputTokens: istek.maks || 1024 }, tc ? { thinkingConfig: tc } : {})
     });
     const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent";
-    const git = dusunme => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: govde(dusunme) });
+    const git = async tc => {
+      const ac = new AbortController(), zt = setTimeout(() => ac.abort(), istek.zamanAsimi || 30000);
+      try { return await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: govde(tc), signal: ac.signal }); }
+      finally { clearTimeout(zt); }
+    };
     let r;
-    try { r = await git(!/pro/i.test(m)); if (r.status === 400 && !/pro/i.test(m)) { const t = await r.clone().text(); if (/thinking/i.test(t)) r = await git(false); } }
-    catch (e) { throw new Error("Gemini'ye ulaşılamadı. İnternet bağlantını kontrol et."); }
+    try {
+      for (const tc of dusunSecenek) {
+        r = await git(tc);
+        if (r.status !== 400) break;
+        const t = await r.clone().text(); if (!/thinking/i.test(t)) break;
+      }
+    } catch (e) { throw new Error(e && e.name === "AbortError" ? "Yapay zekâ zamanında yanıt vermedi (30 sn). Ayarlar'dan daha hızlı bir model (gemini-2.5-flash-lite) seçip tekrar dene." : "Gemini'ye ulaşılamadı. İnternet bağlantını kontrol et."); }
     if (!r.ok) {
       let msg = ""; try { msg = (await r.json()).error.message || ""; } catch (e) {}
       if (r.status === 429) throw new Error("Ücretsiz kullanım sınırına ulaştın. Bir dakika bekleyip tekrar dene (ya da Ayarlar'dan daha hafif bir model seç).");
@@ -194,13 +205,13 @@
   function izinStr() { try { return ogrenilenIzin(); } catch (e) { return ""; } }
   function harfKumesi(izin) { return new Set([...(izin || "")].filter(c => /\p{L}/u.test(c)).map(c => c.toLocaleLowerCase("tr"))); }
   /* Cümleleri böler; izinli harf dışına çıkan cümleleri eler. Çıktı: düz (küçük harf, noktalamasız) cümle listesi */
-  function temizle(ham, izin) {
+  function temizle(ham, izin, minKelime) {
     const set = izin ? harfKumesi(izin) : null;
     const parcalar = ham.replace(/[*_#>`]+/g, " ").split(/(?<=[.!?…])\s+|\n+/).map(x => x.trim()).filter(Boolean);
     const ok = [];
     parcalar.forEach(p => {
       const d = duz(p);
-      if (d.split(" ").length < 3 || /\p{N}/u.test(d)) return;
+      if (d.split(" ").length < (minKelime || 3) || /\p{N}/u.test(d)) return;
       if (set && [...d].some(c => /\p{L}/u.test(c) && !set.has(c))) return;
       if (/[^a-zçğıöşüâîû ]/.test(d.replace(/\p{N}/gu, ""))) return; /* yabancı alfabe/harf */
       if (!ok.includes(d)) ok.push(d);
@@ -208,19 +219,41 @@
     return ok;
   }
   const UZ = { kisa: 350, orta: 700, uzun: 1200 };
-  async function uret() {
+  /* Açık harflerle yazılabilen gerçek kelimeler (havuzdan): modele örnek ve kısıt olarak verilir */
+  async function izinliKelimeler(izin) {
+    const set = harfKumesi(izin), ok = w => [...w].every(c => !/\p{L}/u.test(c) || set.has(c));
+    let l = [];
+    try {
+      if (window.HARF_DIZIN) { await Promise.race([HARF_DIZIN.hazirla(izin), new Promise(r => setTimeout(r, 3500))]); l = HARF_DIZIN.kelimeler(izin).slice(); }
+    } catch (e) {}
+    try { if (l.length < 40 && window.IC && IC.kelimeler) l = l.concat(IC.kelimeler.filter(ok)); } catch (e) {}
+    l = [...new Set(l.map(w => trLower(String(w))).filter(w => w.length >= 2 && /^[a-zçğıöşüâîû]+$/.test(w) && ok(w)))];
+    /* sık kelimeler başta gelir: ilk 300'den karışık 60 al, sonra uzunlukları karıştır */
+    const ust = l.slice(0, 300); for (let i = ust.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ust[i], ust[j]] = [ust[j], ust[i]]; }
+    return { toplam: l.length, ornek: ust.slice(0, 60) };
+  }
+  async function uret(ilerle) {
     const izin = aip.izinli ? izinStr() : null, hedef = UZ[aip.uz] || 700;
-    const set = izin ? [...harfKumesi(izin)].sort().join(" ") : "";
-    const kosul = izin && set.length < 52 ? "ÖNEMLİ: Yalnızca şu harflerden oluşan kelimeler kullan: " + set + ". Başka harf içeren hiçbir kelime yazma. Yazımı doğru ve anlamlı Türkçe cümleler kur; anlamsız harf yığınları üretme. " : "Günlük, sade, doğru ve anlamlı Türkçe kullan. ";
-    const sistem = "Sen Türkçe yazı alıştırması metni üreten bir yazarsın. Yalnızca istenen metni ver; açıklama, başlık, numara, madde işareti, rakam, tırnak ve emoji ekleme. Metin özgün olsun, bilinen bir eser ya da şarkıdan alıntı yapma. Tüm cümleler birbirinden bağımsız ve anlamlı olsun.";
-    const kullanici = "Konu: " + (aip.konu.trim().slice(0, 80) || "gündelik hayattan seçilmiş çeşitli konular") + ". Tür: " + (aip.tur === "cumle" ? "birbirinden bağımsız kısa cümleler (her biri 5-10 kelime)" : "tek paragraf, birbirine bağlı akıcı cümleler") + ". Toplam yaklaşık " + hedef + " karakter. " + kosul + "Cümleleri noktayla bitir.";
+    const harfler = izin ? [...harfKumesi(izin)].sort() : [], set = harfler.join(" ");
+    const az = izin && harfler.length < 14;
+    ilerle && ilerle("Açık harflerle yazılabilen kelimeler aranıyor…");
+    const kel = izin ? await izinliKelimeler(izin) : { toplam: 0, ornek: [] };
+    if (izin && kel.toplam < 4) throw new Error("Şu an yalnız " + harfler.length + " harf açık (" + set + ") ve bu harflerle yazılabilen yeterli Türkçe kelime yok. AI için en az 8-10 harf açık olmalı; birkaç ders daha ilerle ya da \"Tüm harfler\"i seç.");
+    const sistem = "Sen Türkçe yazı alıştırması metni üreten bir yazarsın. Yalnızca istenen metni ver; açıklama, başlık, numara, madde işareti, rakam, tırnak ve emoji ekleme. Metin özgün olsun, bilinen bir eser ya da şarkıdan alıntı yapma. Düşünme, doğrudan yaz.";
+    const kosul = izin
+      ? "İZİNLİ HARFLER (yalnız bunlar kullanılabilir): " + set + ". Bu listede olmayan harf içeren HİÇBİR kelime yazma (ör. listede r yoksa 'bir' yazma). Kullanabileceğin gerçek kelimelerden örnekler: " + kel.ornek.join(", ") + ". Bu kelimeleri ve yalnız izinli harflerle yazılabilen benzer kelimeleri kullanarak " + (az ? "kısa (2-6 kelimelik)" : "anlamlı, kısa") + " Türkçe cümleler kur. "
+      : "Günlük, sade, doğru ve anlamlı Türkçe kullan. ";
+    const hedefKar = Math.min(hedef, az ? 400 : hedef);
+    const kullanici = (konu => "Konu: " + (konu || "gündelik hayattan çeşitli konular") + ". Tür: ")(aip.konu.trim().slice(0, 80)) + (aip.tur === "cumle" ? "birbirinden bağımsız kısa cümleler" : "birbirine bağlı kısa cümlelerden oluşan paragraf") + ". Toplam yaklaşık " + hedefKar + " karakter. " + kosul + "Her cümleyi noktayla bitir. Konu bu harflerle anlatılamıyorsa konuyu boşver, yalnız izinli harflerle yazılabilen anlamlı cümleler kur.";
     let secilen = [];
-    for (let deneme = 0; deneme < 2 && secilen.join(" ").length < hedef * 0.5; deneme++) {
-      const t = await gemini({ sistem, kullanici: deneme ? kullanici + " Önceki denemede bazı cümleler izin verilmeyen harf içeriyordu; bu sefer her kelimeyi tek tek kontrol et." : kullanici, sicaklik: 0.9, maks: 2048 });
-      const ok = temizle(t, izin);
+    const MAKS = 4;
+    for (let deneme = 0; deneme < MAKS && secilen.join(" ").length < hedefKar * 0.6; deneme++) {
+      ilerle && ilerle(deneme ? "Yeni deneme " + (deneme + 1) + "/" + MAKS + " — şu ana kadar " + secilen.length + " uygun cümle bulundu…" : "Yapay zekâ yazıyor…");
+      const t = await gemini({ sistem, kullanici: deneme ? kullanici + " Önceki denemelerde bazı cümleler izin verilmeyen harf içeriyordu; her kelimeyi harf harf kontrol et, emin olmadığın kelimeyi kullanma." : kullanici, sicaklik: deneme ? 0.6 : 0.8, maks: 700, zamanAsimi: 25000 });
+      const ok = temizle(t, izin, az ? 2 : 3);
       secilen = secilen.concat(ok.filter(x => !secilen.includes(x)));
     }
-    if (secilen.length < 2) throw new Error(izin ? "Yapay zekâ henüz açtığın harflerle yeterli anlamlı cümle kuramadı. \"Tüm harfler\"i seç ya da biraz daha ders ilerle." : "Yapay zekâdan kullanılabilir metin gelmedi. Tekrar dene.");
+    if (!secilen.length) throw new Error(izin ? "Yapay zekâ " + harfler.length + " açık harfle (" + set + ") uygun cümle kuramadı. AI için en az 8-10 harf açık olmalı. Biraz daha ders ilerle ya da \"Tüm harfler\"i seç." : "Yapay zekâdan kullanılabilir metin gelmedi. Tekrar dene.");
     let m = ""; for (const c of secilen) { if (m.length >= hedef) break; m += (m ? " " : "") + c; }
     return m;
   }
@@ -236,14 +269,19 @@
       } });
   }
   window.aiTekrar = function (i) { const l = kutuphane(); if (l[i]) { modalKapat(); calistir(l[i].m, l[i].konu); } };
+  let aiNo = 0;
+  window.aiIptal = function () { aiNo++; modalKapat(); };
   window.aiMetinBaslat = async function () {
     if (!anahtar()) { gezin("ayarlar"); return; }
-    modal('<h2>Metin hazırlanıyor…</h2><p class="muted">Yapay zekâ senin için özgün bir metin yazıyor. Birkaç saniye sürer.</p>');
+    modal('<h2>Metin hazırlanıyor…</h2><p class="muted" id="aiIlerle">Başlıyor…</p><div class="btns"><button onclick="aiIptal()">Vazgeç</button></div>');
+    const no = ++aiNo, ilerle = t => { if (no === aiNo) { const e = document.getElementById("aiIlerle"); if (e) e.textContent = t; } };
     try {
-      const m = await uret();
+      const m = await uret(ilerle);
+      if (no !== aiNo) return;
       kutuphaneEkle(m, aip.konu.trim().slice(0, 40));
       modalKapat(); calistir(m, aip.konu.trim());
     } catch (e) {
+      if (no !== aiNo) return;
       modal('<h2>Metin üretilemedi</h2><p class="muted">' + esc(e.message) + '</p><div class="btns"><button onclick="modalKapat()">Kapat</button><button class="primary" onclick="aiMetinBaslat()">Tekrar dene</button></div>');
     }
   };
@@ -275,7 +313,7 @@
       '<p class="muted" style="margin-top:0">İstersen kendi <b>ücretsiz</b> Google Gemini anahtarını girerek sınırsız anlamlı metin üretebilir ve kişisel koça soru sorabilirsin. Girmezsen site olduğu gibi çalışır, hiçbir şey eksilmez.</p>' +
       '<ol class="aiadim"><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresini aç ve Google hesabınla giriş yap.</li><li>"Create API key" (API anahtarı oluştur) düğmesine bas; kart bilgisi istenmez.</li><li>Çıkan anahtarı kopyalayıp aşağıya yapıştır ve "Kaydet ve dene"ye bas.</li></ol>' +
       '<div class="form"><label><span>Gemini API anahtarı<small>Yalnız bu tarayıcıda saklanır; Drive\'a ya da sunucuya gitmez</small></span><input type="password" id="aiKey" autocomplete="off" placeholder="AIza…" value="' + esc(anahtar()) + '" size="30"></label>' +
-      '<label><span>Model<small>Varsayılan çoğu kişi için uygun; limit dolarsa "lite" olanı seç</small></span><input type="text" id="aiModel" list="aiModeller" value="' + esc(model()) + '" size="26"><datalist id="aiModeller">' + liste.map(m => '<option value="' + esc(m) + '">').join("") + "</datalist></label></div>" +
+      '<label><span>Model<small>Önerilen: gemini-2.5-flash-lite (en hızlı). 3.x/"flash" modeller daha yavaş olabilir</small></span><input type="text" id="aiModel" list="aiModeller" value="' + esc(model()) + '" size="26"><datalist id="aiModeller">' + liste.map(m => '<option value="' + esc(m) + '">').join("") + "</datalist></label></div>" +
       '<p id="aiDurum" class="muted">' + (var_ ? "Anahtar kayıtlı." : "Anahtar girilmedi, AI özellikleri kapalı.") + '</p><div class="btns" style="justify-content:flex-start"><button class="primary" onclick="aiAnahtarKaydet()">Kaydet ve dene</button><button onclick="aiModelleriListele()">Modelleri listele</button>' + (var_ ? '<button onclick="aiAnahtarSil()">Anahtarı sil</button>' : "") + "</div>" +
       '<p class="muted" style="font-size:.8rem">Gizlilik: istekler doğrudan tarayıcından Google\'a gider. Yalnız yazdığın konu ve genel istatistiklerin (hız, doğruluk, zayıf tuşlar) gönderilir. Google, ücretsiz katmandaki istekleri ürünlerini geliştirmek için kullanabilir; bu yüzden kişisel bilgi yazma.</p></section>';
   }
